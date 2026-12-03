@@ -277,7 +277,7 @@
       ["Contact", contact], ["Legal", o.legal], ["Work", o.work], ["Lane / path", [o.lane0 || o.lane, o.path && "Path " + o.path].filter(Boolean).join(" · ")],
       ["Reviews", o.rev]].filter(([, v]) => v);
     const host = (u) => new URL(u).hostname.replace(/^www\./, "");
-    const proof = safeUrl(o.proof) || o.ev ? `<dt>Thailand proof</dt><dd>${o.ev ? esc(o.ev) + " " : ""}${safeUrl(o.proof) ? `<a href="${esc(o.proof)}" target="_blank" rel="noopener noreferrer">${esc(host(o.proof))} ↗</a>` : ""}${o.dv ? ` <span class="muted small">checked ${esc(String(o.dv).slice(0, 10))}</span>` : ""}</dd>` : "";
+    const proof = safeUrl(o.proof) || o.ev ? `<dt>Eligibility proof</dt><dd>${o.ev ? esc(o.ev) + " " : ""}${safeUrl(o.proof) ? `<a href="${esc(o.proof)}" target="_blank" rel="noopener noreferrer">${esc(host(o.proof))} ↗</a>` : ""}${o.dv ? ` <span class="muted small">checked ${esc(String(o.dv).slice(0, 10))}</span>` : ""}</dd>` : "";
     const links = (o.links || []).filter(safeUrl).map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(new URL(u).hostname.replace(/^www\./, ""))} ↗</a>`).join(" · ");
     return `<div class="detail" data-stop>
       <div class="actions">${mail}${post}${archBtn("job", o)}</div>
@@ -294,14 +294,14 @@
     return `<b>${a.ws}</b>/10${f ? `<br><span class="small muted">${esc(f)} (each of 5), times the legal check</span>` : ""}`;
   }
   /* ---------------- email drafts (the app only opens a draft; it never sends anything) ---------------- */
-  const SIG = "Anne Gyorgy, RN, BSN\nannegyorgy@gmail.com\nThailand: +66 92 270 7704\nUS: +1 919-214-0404";   // ANNE_FACTS: each phone on its own line
+  const SIG = "Anne Gyorgy, RN, BSN\nannegyorgy@gmail.com\nUS: +1 919-214-0404";   // ANNE_FACTS: each phone on its own line
   const ME = "25+ years as a US RN (OB-GYN and hospice), including about 8 years of remote telephonic case management";   // ANNE_FACTS (8 vs 9 yrs: open question)
   const LANE_TPL = {
     pet: { inq: ["I'm a US RN and former medical-office operations manager with " + ME.replace("25+ years as a US RN ", "25+ years in nursing ") + ".",
-        "I recently moved my own four cats from the US to Thailand, so I know the DLD import permit, rabies-titer timing and airline cargo rules first-hand.",
-        "I'd love to help with Asia-side coordination: partner-agent follow-ups, document checks and client updates while your US team sleeps.",
+        "I recently handled an international pet move for my own four cats, so I know the import permit, rabies-titer timing and airline cargo rules first-hand.",
+        "I'd love to help with coordination: partner-agent follow-ups, document checks and client updates.",
         "Could we set up a 15-minute call? Resume attached."],
-      fu: "I've handled an international pet move myself (US to Thailand: DLD import permit, rabies titers, airline cargo), so I know the paperwork first-hand." },
+      fu: "I've handled an international pet move myself (import permit, rabies titers, airline cargo), so I know the paperwork first-hand." },
     med: { inq: ["I bring " + ME + ".",
         "Patients choosing treatment abroad need a plain-English explanation of the plan before they book, and someone they trust to follow up once they're home.",
         "I'd like to help your team with intake, records collection, pre-travel preparation and post-op check-ins (non-clinical coordination).",
@@ -879,7 +879,7 @@
     const swept = sweepArchived();   // date undated archives; auto-delete old ones only if the setting is ON
     applyDeleted();   // also builds ITEMS
     if (swept) setTimeout(() => toast(`${swept} archived entr${swept === 1 ? "y" : "ies"} older than ${AD_DAYS} days deleted (auto-delete is on)`), 300);
-    $("#updated").textContent = D.version ? `${D.version} · ${String(D.built || "").replace(/ \(Chiang Mai\)$/, "")}` : "Updated " + (D.generated || "").slice(0, 10);
+    $("#updated").textContent = D.version ? `${D.version} · ${String(D.built || "")}` : "Updated " + (D.generated || "").slice(0, 10);
     $("#lock").hidden = true;
     route();
   }
