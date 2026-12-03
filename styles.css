@@ -449,3 +449,18 @@ ul.spare li.sp p{margin:2px 0 0}
 ul.spare li.sp .muted{color:#4a5a52}
 ul.spare li.sp.alt0{background:#dff5ea}ul.spare li.sp.alt1{background:#dcebfb}ul.spare li.sp.alt2{background:#d3efd0}ul.spare li.sp.alt3{background:#dcebfb}
 ul.spare li.sp .top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+
+/* v34: Remote TEFL openings page + home button */
+.tf-open{display:block;margin:8px 0 2px;text-align:center;text-decoration:none;background:linear-gradient(135deg,#0ea5a4,#6366f1 55%,#f43f5e);color:#fff;border:0;font-weight:700}
+.tf-back{display:inline-block;margin:2px 0 8px}
+.tf-hero{border-radius:16px;padding:14px 16px;margin:0 0 12px;color:#1b2a22;background:linear-gradient(135deg,#d3f5ee,#dcd9fb 55%,#ffdce2)}
+.tf-hero h2{margin:0 0 4px;font-size:21px}.tf-hero p{margin:0}
+.tf-card{border-radius:16px;padding:12px 14px;margin:0 0 12px;color:#1b2a22;border-left:8px solid var(--tfc,#0ea5a4);background:var(--tfb,#dff5ea)}
+.tf-card p{margin:6px 0 0;font-size:14px;line-height:1.4}
+.tf-card h3{margin:0;font-size:17px;line-height:1.25}
+.tf-top{display:flex;gap:10px;align-items:center}
+.tf-emoji{font-size:30px;line-height:1}
+.tf-co{margin:2px 0 0!important;font-weight:700;color:var(--tfc,#0b7a79)}
+.tf-watch{background:rgba(255,255,255,.65);border-radius:10px;padding:6px 8px}
+.tf-btn{display:block;margin-top:10px;text-align:center;text-decoration:none;background:var(--tfc,#0ea5a4);color:#fff;border:0;font-weight:700}
+.tf-teal{--tfc:#0b7a79;--tfb:#d9f4ef}.tf-indigo{--tfc:#4f46e5;--tfb:#e0e1fb}.tf-rose{--tfc:#be123c;--tfb:#ffe0e6}.tf-amber{--tfc:#a85a00;--tfb:#ffecc9}.tf-green{--tfc:#2f7d32;--tfb:#dcf2d4}

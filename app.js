@@ -416,6 +416,15 @@
       ${spareCard()}
       <a class="btn more" href="#opps/overall">Top 25 opportunities →</a>`;
   }
+  // v34: colorful "Remote TEFL openings" page, reached from one home item
+  function viewTefl() {
+    const T = D.tefl || {}, items = T.items || [];
+    const cols = ["teal", "indigo", "rose", "amber", "green"];
+    const card = (x, i) => `<article class="tf-card tf-${esc(x.color || cols[i % 5])}"><div class="tf-top"><span class="tf-emoji" aria-hidden="true">${esc(x.emoji || "✨")}</span><div><h3>${esc(x.title)}</h3><p class="tf-co">${esc(x.company)}</p></div></div>
+      ${x.pay ? `<p><b>Pay:</b> ${esc(x.pay)}</p>` : ""}${x.why ? `<p><b>Why it fits:</b> ${esc(x.why)}</p>` : ""}${x.needs ? `<p><b>You'll need:</b> ${esc(x.needs)}</p>` : ""}${x.watch ? `<p class="tf-watch"><b>Good to know:</b> ${esc(x.watch)}</p>` : ""}
+      ${x.url ? `<a class="btn primary tf-btn" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Open the official page →</a>` : ""}</article>`;
+    return `<a class="small tf-back" href="#home">← Back to Do next</a><div class="tf-hero"><h2>🌈 Remote TEFL openings</h2><p>${esc(T.intro || "")}</p></div>${items.map(card).join("") || `<p class="muted center pad">Nothing here yet.</p>`}`;
+  }
   const dueChip = (due, snoozed) => { if (!due) return ""; const now = due <= todayIso(); return `<span class="chip ${now ? "ok" : "info"}">${snoozed ? "💤 " : now ? "Today · " : ""}${fmtDate(due)}</span>`; };
   // A4 New replies (filled by the daily Gmail triage; suggestions only, Anne confirms)
   // replies are grouped into one thread per company/person (underlying data stays one entry per email)
@@ -466,6 +475,7 @@
       <div class="tags">${catChip(c)}${mbChip(a.mb)}${worthChip(a.ws)}</div>
       ${a.rm ? `<span class="chip info rmtag">Worth one more follow-up</span>` : ""}
       ${a.nx ? `<p class="nx">${linkify(a.nx)}</p>` : ""}${open ? "" : notePv("act", a)}
+      ${a.co === "Remote TEFL openings" ? `<a class="btn primary tf-open" href="#tefl" data-stop>🌈 Open the TEFL openings →</a>` : ""}
       ${open ? rowDetail([["Removed because", a.rm], ["Role", a.role], ["Status", a.st], ["Fit", a.fit], ["Applied", a.d && fmtDate(a.d)], ["Where", a.loc], ["Worth it", worthDetail(a)]], a.u,
         (effDue("act", a) ? `<button type="button" class="btn sm" data-snooze="${esc(akey("act", a))}">Snooze 3 days</button>` : "") + archBtn("act", a), emailBlock("act", a), noteBox("act", a)) : ""}
     </article>`;
@@ -773,7 +783,7 @@
   }
 
   /* ---------------- router ---------------- */
-  const VIEWS = { home: ["Do next", viewHome], todos: ["My To-Dos", viewTodos], calendar: ["Calendar", viewCalendar], opps: ["Opportunities", viewOpps], tracker: ["Contacts", viewTracker], docs: ["Docs", viewDocs] };
+  const VIEWS = { home: ["Do next", viewHome], tefl: ["Remote TEFL openings", viewTefl], todos: ["My To-Dos", viewTodos], calendar: ["Calendar", viewCalendar], opps: ["Opportunities", viewOpps], tracker: ["Contacts", viewTracker], docs: ["Docs", viewDocs] };
   const ALIAS = { top: "opps", strategy: "docs", legal: "docs" };
   function route() {
     let [tab, sub] = (location.hash.slice(1) || "home").split("/");
@@ -784,9 +794,10 @@
     if (tab === "docs") ui.doc = sub || ui.doc;
     if (tab === "calendar" && (sub === "month" || sub === "agenda")) ui.cal.view = sub;
     const v = VIEWS[tab] || VIEWS.home;
-    document.querySelectorAll(".tabbar a").forEach((a) => (a.dataset.tab === (VIEWS[tab] ? tab : "home") ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
+    const tk = tab === "tefl" ? "home" : (VIEWS[tab] ? tab : "home");
+    document.querySelectorAll(".tabbar a").forEach((a) => (a.dataset.tab === tk ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
     $("#title").textContent = v[0];
-    document.body.dataset.tab = VIEWS[tab] ? tab : "home";
+    document.body.dataset.tab = tk;
     render(true, tab);
   }
   let curTab = null;
