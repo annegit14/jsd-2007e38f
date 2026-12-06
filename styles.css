@@ -464,3 +464,11 @@ ul.spare li.sp .top{display:flex;justify-content:space-between;gap:8px;align-ite
 .tf-watch{background:rgba(255,255,255,.65);border-radius:10px;padding:6px 8px}
 .tf-btn{display:block;margin-top:10px;text-align:center;text-decoration:none;background:var(--tfc,#0ea5a4);color:#fff;border:0;font-weight:700}
 .tf-teal{--tfc:#0b7a79;--tfb:#d9f4ef}.tf-indigo{--tfc:#4f46e5;--tfb:#e0e1fb}.tf-rose{--tfc:#be123c;--tfb:#ffe0e6}.tf-amber{--tfc:#a85a00;--tfb:#ffecc9}.tf-green{--tfc:#2f7d32;--tfb:#dcf2d4}
+
+/* v43: structured to-do rows (platform/type, next, when, pay, notes) */
+.todo-tag{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.02em;text-transform:uppercase;color:#fff;background:var(--tc);border-radius:999px;padding:2px 8px;margin:0 0 3px}
+.todo-meta{font-size:12.5px!important;color:var(--muted,#6b7280)!important;font-weight:600;margin-bottom:3px!important}
+.todo-row{margin-top:2px!important}
+.todo-row b{color:var(--tc)}
+@media (prefers-color-scheme: dark){ .todo-row b{color:var(--tcd)} }
+.todo-note{font-size:13px!important;opacity:.85}

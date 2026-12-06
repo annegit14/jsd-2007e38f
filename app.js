@@ -630,6 +630,12 @@
       return `<article class="todo${done ? " done" : ""}" style="--tc:${TCOL[i % TCOL.length]}">
         <div class="todo-emo" aria-hidden="true">${esc(t.emoji || "✅")}</div>
         <div class="todo-body"><h3><span class="todo-n">${i + 1}.</span> ${esc(t.title)}</h3>
+          ${t.tag ? `<span class="todo-tag">${esc(t.tag)}</span>` : ""}
+          ${t.platform || t.type ? `<p class="todo-meta">${esc([t.platform, t.type].filter(Boolean).join(" · "))}</p>` : ""}
+          ${t.next ? `<p class="todo-row"><b>Next:</b> ${linkify(t.next)}</p>` : ""}
+          ${t.dates ? `<p class="todo-row"><b>When:</b> ${esc(t.dates)}</p>` : ""}
+          ${t.pay ? `<p class="todo-row"><b>Pay:</b> ${esc(t.pay)}</p>` : ""}
+          ${t.notes ? `<p class="todo-row todo-note">${linkify(t.notes)}</p>` : ""}
           ${t.desc ? `<p>${linkify(t.desc)}</p>` : ""}
           ${t.due || u ? `<div class="tags">${t.due ? dueChip(t.due) : ""}${u ? `<a class="chip info" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Open ↗</a>` : ""}</div>` : ""}
           ${done ? `<p class="todo-when">✅ Done ${fmtDate(String(TD[t.id]).slice(0, 10))}</p>` : ""}</div>
