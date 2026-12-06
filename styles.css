@@ -472,3 +472,25 @@ ul.spare li.sp .top{display:flex;justify-content:space-between;gap:8px;align-ite
 .todo-row b{color:var(--tc)}
 @media (prefers-color-scheme: dark){ .todo-row b{color:var(--tcd)} }
 .todo-note{font-size:13px!important;opacity:.85}
+
+/* v44: home Appointments + Due next */
+.ap-sec{color:#be185d}
+.ap-date{margin:8px 0 4px;font-size:17px;font-weight:800;color:#be185d}
+details.fold.ap{--ac:#0f766e;border-left:6px solid var(--ac);background:color-mix(in srgb,var(--ac) 9%,var(--card))}
+details.fold.ap-indigo{--ac:#4338ca} details.fold.ap-teal{--ac:#0f766e} details.fold.ap-rose{--ac:#be185d}
+details.fold.ap>summary{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px}
+details.fold.ap>summary::after{position:absolute;right:14px;margin-top:8px}
+details.fold.ap{position:relative}
+.ap-t{font-size:13px;color:var(--ac);font-weight:700}
+.ap-n{font-size:16px;font-weight:800}
+.ap-l{margin:0;padding:2px 14px 12px 30px;font-size:14px;line-height:1.45}
+.dn{padding:0;overflow:hidden}
+.dn-row{--dc:#0f766e;display:flex;gap:10px;align-items:center;padding:10px 12px;border-left:6px solid var(--dc);background:color-mix(in srgb,var(--dc) 9%,var(--card))}
+.dn-row+.dn-row{border-top:1px solid var(--line)}
+.dn-indigo{--dc:#4338ca}.dn-teal{--dc:#0f766e}.dn-amber{--dc:#b45309}.dn-rose{--dc:#be185d}.dn-green{--dc:#15803d}.dn-purple{--dc:#7e22ce}
+.dn-n{flex:0 0 24px;height:24px;border-radius:50%;background:var(--dc);color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
+.dn-e{font-size:22px}
+.dn-b{display:flex;flex-direction:column;min-width:0}
+.dn-b b{font-size:15px;line-height:1.25}
+.dn-w{font-size:13px;color:var(--dc);font-weight:700}
+@media (prefers-color-scheme: dark){ .dn-w,.ap-t,.ap-date,.ap-sec{filter:brightness(1.6)} }

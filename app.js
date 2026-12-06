@@ -373,7 +373,23 @@
     if (!S.length) return "";
     const open = ui.groups["spare"] ?? true;
     const row = (s, i) => `<li class="sp alt${i % 4}"><div class="top"><b>${esc(s.emoji || "")} ${esc(s.name)}</b>${s.link ? `<a class="small" href="${esc(s.link)}" target="_blank" rel="noopener noreferrer">Open →</a>` : ""}</div><p class="small muted">${esc(s.status || "")}</p><p class="small">${esc(s.next || "")}</p></li>`;
-    return `<details class="fold grp" data-g="spare"${open ? " open" : ""}><summary>Spare time · gig platforms<span class="n">${S.length}</span></summary><ul class="spare inner">${S.map(row).join("")}</ul></details>`;
+    return `<details class="fold grp" data-g="spare"${open ? " open" : ""}><summary>Gig platforms<span class="n">${S.length}</span></summary><ul class="spare inner">${S.map(row).join("")}</ul></details>`;
+  }
+  // v44: Appointments (dated items, collapsible, grouped under a date heading) and fixed "Due next" list, from home.json
+  function appointmentsCard() {
+    const A = ((D.home || {}).appointments || []).slice().sort((a, b) => String(a.sort || "").localeCompare(String(b.sort || "")));
+    if (!A.length) return "";
+    let last = "", out = "";
+    A.forEach((a) => { const key = "ap:" + a.id, open = ui.groups[key] ?? false;
+      if (a.date !== last) { out += `<h3 class="ap-date">📅 ${esc(a.date)}</h3>`; last = a.date; }
+      out += `<details class="fold ap ap-${esc(a.color || "teal")}" data-g="${esc(key)}"${open ? " open" : ""}><summary><span class="ap-t">${esc(a.emoji || "")} <b>${esc(a.time || "")}</b></span><span class="ap-n">${esc(a.title)}</span></summary>
+        <ul class="ap-l">${(a.lines || []).map((l) => `<li>${esc(l)}</li>`).join("")}</ul></details>`; });
+    return `<h2 class="sec ap-sec">Appointments</h2><div class="ap-wrap">${out}</div>`;
+  }
+  function dueNextCard() {
+    const N = (D.home || {}).due_next || [];
+    if (!N.length) return "";
+    return `<h2 class="sec">Due next</h2><div class="card list dn">${N.map((n, i) => `<div class="dn-row dn-${esc(n.color || "teal")}"><span class="dn-n">${i + 1}</span><span class="dn-e" aria-hidden="true">${esc(n.emoji || "")}</span><div class="dn-b"><b>${esc(n.title)}</b><span class="dn-w">${esc(n.when || "")}</span></div></div>`).join("")}</div>`;
   }
   function viewHome() {
     const pend = (D.pending || []).map((p, i) => { const id = "pend:" + i, open = ui.open.has(id);
@@ -408,12 +424,13 @@
     todo.forEach((a) => { if (catOf("act", a) !== "archived") going.add(nk(a.co)); });
     const fu = new Set(todo.filter((a) => catOf("act", a) === "followup").map((a) => nk(a.co))).size;
     const hello = `<div class="hello"><div class="hi hi-go"><b>${going.size}</b><span>things going</span></div><div class="hi hi-fu"><b>${fu}</b><span>${fu === 1 ? "needs" : "need"} a follow-up</span></div></div>`;
-    return `${hello}${repliesCard()}
-      <h2 class="sec">Do next</h2><div class="card list donext">${doNext || `<p class="muted center pad">All clear for now.</p>`}</div>
+    return `${appointmentsCard()}
+      ${dueNextCard()}
+      ${spareCard()}
+      ${hello}${repliesCard()}
       ${more}
       ${interviewsCard()}
       ${nextup}
-      ${spareCard()}
       <a class="btn more" href="#opps/overall">Top 25 opportunities →</a>`;
   }
   // v34: colorful "Remote TEFL openings" page, reached from one home item
