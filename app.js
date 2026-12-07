@@ -673,7 +673,8 @@
     const resumes = R.length ? `<details class="fold doc" data-doc="resumes"${ui.doc === "resumes" ? " open" : ""}><summary><span><b>Resumes</b><span class="prev">${lane.length} lane resumes (${lane.filter((r) => r.draft).length} drafts for your review) · ${old.length} existing files</span></span></summary>
       <div class="md">${lane.map((r) => `<details class="sub"><summary><b>${esc(r.lane)}</b> ${r.draft ? `<span class="chip ok">DRAFT – review</span>` : ""}<span class="small muted"> ${esc(r.f)}</span></summary>${r.md ? md(r.md) : ""}</details>`).join("")}
       <p class="small muted">Existing: ${old.map((r) => esc(r.f.split("/").pop())).join(" · ")}</p></div></details>` : "";
-    return `${docs.length ? docs.slice(0, 1).map((d) => `<details class="fold doc" data-doc="${esc(d.k)}"${ui.doc === d.k ? " open" : ""}>
+    const sheetLink = `<a class="card ob-enter" href="#obsheet"><b>Mother-baby sheet</b><span class="prev">Fill in and update on this phone. Entries stay on this phone only.</span></a>`;
+    return `${sheetLink}${docs.length ? docs.slice(0, 1).map((d) => `<details class="fold doc" data-doc="${esc(d.k)}"${ui.doc === d.k ? " open" : ""}>
         <summary><span><b>${esc(d.t)}</b>${d.s ? `<span class="prev">${esc(d.s)}</span>` : ""}</span></summary>${md(d.md)}</details>`).join("") : ""}${resumes}${docs.slice(1).map((d) => `<details class="fold doc" data-doc="${esc(d.k)}"${ui.doc === d.k ? " open" : ""}>
         <summary><span><b>${esc(d.t)}</b>${d.s ? `<span class="prev">${esc(d.s)}</span>` : ""}</span></summary>${md(d.md)}</details>`).join("") || `<p class="muted center pad">No documents found.</p>`}
       <div class="footer">${esc(D.version || "")} · built ${esc(D.built || D.generated)}${miss.length ? ` · Missing: ${miss.map(esc).join("; ")}` : ""}
@@ -850,8 +851,119 @@
     return `${hi}${seg}${also}${intro}${body}`;
   }
 
+
+  /* ---------------- mother-baby sheet (v3 wording). Entries: this phone only, never in the build or publish. ---------------- */
+  const OBKEY = "ag-dash-obsheet";
+  const OB_MULTI = { gi: 1, peri: 1, edema_side: 1 };
+  let OB = {};
+  const loadOB = () => { try { const o = JSON.parse(localStorage.getItem(OBKEY) || "{}"); OB = (o && typeof o === "object" && !Array.isArray(o)) ? o : {}; } catch (e) { OB = {}; } };
+  const saveOB = () => { try { localStorage.setItem(OBKEY, JSON.stringify(OB)); } catch (e) {} };
+  loadOB();
+  const obGet = (k) => (OB[k] == null ? "" : OB[k]);
+  const obOn = (k, v) => OB_MULTI[k] ? (Array.isArray(OB[k]) && OB[k].indexOf(v) >= 0) : obGet(k) === v;
+  function obChip(k, v, label) {
+    const on = obOn(k, v);
+    return `<button type="button" class="ob-chip${on ? " on" : ""}" data-ob-chip="${esc(k)}" data-ob-val="${esc(v)}" aria-pressed="${on}">${esc(label)}</button>`;
+  }
+  function obChips(k, pairs) { return `<span class="ob-chips">${pairs.map((p) => obChip(k, p[0], p[1])).join("")}</span>`; }
+  function obInp(k, opts) {
+    const o = opts || {}, typ = o.type || "text", ph = o.ph || "", w = o.w ? ` style="max-width:${o.w}"` : "", lab = o.label != null ? `<label class="ob-lab" for="ob-${esc(k)}">${esc(o.label)}</label>` : "", cls = "ob-in" + (o.wide ? " ob-in-wide" : "");
+    return `${lab}<input class="${cls}" id="ob-${esc(k)}" data-ob-f="${esc(k)}" type="${esc(typ)}" value="${esc(obGet(k))}" placeholder="${esc(ph)}" autocomplete="off" autocapitalize="off" spellcheck="false"${w}${o.inputmode ? ` inputmode="${esc(o.inputmode)}"` : ""}>`;
+  }
+  function obRow(label, html) {
+    return `<div class="ob-row">${label ? `<span class="ob-k">${esc(label)}</span>` : ""}<div class="ob-v">${html}</div></div>`;
+  }
+  function obToggleChip(k, v) {
+    if (OB_MULTI[k]) {
+      const cur = Array.isArray(OB[k]) ? OB[k].slice() : [];
+      const i = cur.indexOf(v);
+      if (i >= 0) cur.splice(i, 1); else cur.push(v);
+      OB[k] = cur;
+    } else {
+      OB[k] = obGet(k) === v ? "" : v;
+    }
+    saveOB();
+    const y = main.scrollTop;
+    render();
+    main.scrollTop = y;
+  }
+  function obClear() {
+    if (!confirm("Clear the whole sheet? This can't be undone.")) return;
+    OB = {};
+    saveOB();
+    render();
+    main.scrollTop = 0;
+  }
+  function viewObSheet() {
+    loadOB();
+    const momSide = `<div class="ob-side">
+      <div class="ob-box"><h3>Meds</h3>${[0,1,2,3,4,5].map((i) => `<div class="ob-line">${obInp("med" + i, { ph: "" })}</div>`).join("")}</div>
+      <div class="ob-box"><h3>Due</h3>${[0,1,2,3,4,5].map((i) => `<div class="ob-due">${obInp("due" + i, { ph: "" })}<span class="ob-at">@</span>${obInp("due_t" + i, { type: "time" })}</div>`).join("")}</div>
+      <div class="ob-box"><h3>Follow-Up</h3><div class="ob-row">${obChips("teach", [["1", "Teach"]])}</div><div class="ob-row">${obChips("birthcert", [["1", "Birth Cert"]])}</div></div>
+    </div>`;
+    const babySide = `<div class="ob-side">
+      <div class="ob-box">
+        ${obRow("Hep B", `<span class="ob-at">@</span>${obInp("hep_b", { type: "time" })}`)}
+        ${obRow("Vit K", `<span class="ob-at">@</span>${obInp("vit_k", { type: "time" })}`)}
+        ${obRow("Circ", `${obChips("circ", [["Y","Y"],["N","N"]])} ${obInp("circ_note", { w: "6.5rem" })}`)}
+        <div class="ob-indent">${obRow("Void", obChips("circ_void", [["Y","Y"],["N","N"]]))}</div>
+        ${obRow("PKU", obChips("pku", [["Y","Y"],["N","N"]]))}
+        ${obRow("Hearing", `${obChips("hearing", [["Y","Y"],["N","N"]])} ${obChips("hearing_pf", [["Pass","Pass"],["Fail","Fail"]])}`)}
+        ${obRow("Carseat", `${obChips("carseat", [["Y","Y"],["N","N"]])} ${obChips("carseat_pf", [["Pass","Pass"],["Fail","Fail"]])}`)}
+      </div>
+    </div>`;
+    const momAssess = `<div class="ob-assess">
+      ${obRow("Comp/Concerns", `${obInp("concerns", { wide: true })}${obInp("concerns2", { wide: true })}`)}
+      ${obRow("Breasts:", obChips("breasts", [["Soft","Soft"],["Firm","Firm"],["Engorged","Engorged"]]))}
+      ${obRow("Fundus:", `${obChips("fundus", [["Firm","Firm"],["Boggy","Boggy"]])} <span class="ob-keep"><span class="ob-k">@</span> ${obInp("fund_a", { w: "3.2rem" })} <span class="ob-k">/U/</span> ${obInp("fund_b", { w: "3.2rem" })}</span>`)}
+      ${obRow("Lochia:", `${obChips("lochia", [["S","S"],["M","M"],["L","L"]])} ${obChips("lochia_c", [["Bright","Bright"],["Dark","Dark"]])}`)}
+      ${obRow("Legs:", `<span class="ob-k">Homans</span> ${obChips("homans", [["-","−"],["+","+"]])} <span class="ob-k">Edema:</span> ${obChips("edema", [["None","None"],["1+","1+"],["2+","2+"],["3+","3+"]])} ${obChips("edema_side", [["L","L"],["R","R"]])}`)}
+      ${obRow("GU:", `${obChips("gu", [["Void","Void"],["Foley","Foley"]])} <span class="ob-k">D/C:</span> ${obInp("dc", { type: "time" })}`)}
+      ${obRow("GI:", obChips("gi", [["Gas","Gas"],["BM","BM"],["Hemorrhoids","Hemorrhoids"]]))}
+      ${obRow("Peri/Inc:", `<span class="ob-k">Lac</span> ${obInp("lac", { w: "3.2rem" })} ${obChips("peri", [["Epis","Epis"],["SS","SS"],["Staples","Staples"]])}`)}
+      ${obRow("OOB:", `${obChips("oob", [["Y","Y"],["N","N"]])} <span class="ob-k">Due @</span> ${obInp("oob_due", { type: "time" })}`)}
+      ${obRow("Pain:", `<span class="ob-k">Score</span> ${obInp("pain", { w: "4rem", inputmode: "decimal" })}`)}
+      ${obRow("Emo:", `${obChips("emo", [["Stable","Stable"],["Support","Support"],["Concerns","Concerns"]])} ${obInp("emo_c", { ph: "" })}`)}
+    </div>`;
+    const momVS = `<div class="ob-vs ob-box">${obRow("VS @", `${obInp("vs_at", { type: "time" })} <span class="ob-keep"><span class="ob-k">T</span> ${obInp("vs_t", { w: "4.2rem" })}</span> <span class="ob-keep"><span class="ob-k">HR</span> ${obInp("vs_hr", { w: "4.2rem", inputmode: "numeric" })}</span> <span class="ob-keep"><span class="ob-k">BP</span> ${obInp("vs_bp", { w: "5rem" })}</span> <span class="ob-keep"><span class="ob-k">RR</span> ${obInp("vs_rr", { w: "4.2rem", inputmode: "numeric" })}</span> <span class="ob-keep"><span class="ob-k">O2 Sat</span> ${obInp("vs_o2", { w: "4.2rem" })}</span>`)}</div>`;
+    const babyAssess = `<div class="ob-assess">
+      ${obRow("Comp/Concerns", `${obInp("b_concerns", { wide: true })}${obInp("b_concerns2", { wide: true })}`)}
+      ${obRow("Feeds:", `<span class="ob-k">q</span> ${obInp("feed_q", { w: "3.2rem" })} <span class="ob-k">BF @</span> ${obInp("bf", { type: "time" })} <span class="ob-k">BOT @</span> ${obInp("bot", { type: "time" })} <span class="ob-k">(oz</span> ${obInp("oz", { w: "3.2rem", inputmode: "decimal" })} <span class="ob-k">)</span>`)}
+      ${obRow("Void x", `${obInp("void_x", { w: "3.5rem", inputmode: "numeric" })} <span class="ob-k">BM x</span> ${obInp("bm_x", { w: "3.5rem", inputmode: "numeric" })} <span class="ob-k">(Color</span> ${obInp("bm_color", { w: "6rem" })} <span class="ob-k">)</span>`)}
+      ${obRow("Jaun:", `${obChips("jaun", [["Y","Y"],["N","N"]])} <span class="ob-k">Bili</span> ${obInp("bili", { w: "4.5rem" })}`)}
+      ${obRow("Cord:", obChips("cord", [["wet","wet"],["dry","dry"]]))}
+    </div>`;
+    const babyVS = `<div class="ob-vs ob-box">${obRow("VS @", `${obInp("b_vs_at", { type: "time" })} <span class="ob-keep"><span class="ob-k">T</span> ${obInp("b_vs_t", { w: "4.2rem" })}</span> <span class="ob-keep"><span class="ob-k">HR</span> ${obInp("b_vs_hr", { w: "4.2rem", inputmode: "numeric" })}</span> <span class="ob-keep"><span class="ob-k">RR</span> ${obInp("b_vs_rr", { w: "4.2rem", inputmode: "numeric" })}</span> <span class="ob-keep"><span class="ob-k">O2 Sat</span> ${obInp("b_vs_o2", { w: "4.2rem" })}</span>`)}</div>`;
+    return `<a class="small ob-back" href="#docs">← Back to Docs</a>
+      <p class="ob-note">Entries stay on this phone only.</p>
+      <section class="ob-sec" data-stop>
+        <h2 class="ob-h">Mom</h2>
+        <div class="ob-box ob-static">
+          ${obRow("Pt", obInp("pt", { wide: true }))}
+          ${obRow("", `${obInp("dob", { label: "DOB", type: "date" })} <span class="ob-keep">${obInp("age", { label: "age", w: "3.2rem", inputmode: "numeric" })} <span class="ob-k">yo</span></span> <span class="ob-keep">${obInp("rm", { label: "Rm", w: "4.5rem" })}</span>`)}
+          ${obRow("", `${obChips("del", [["Vag","Vag"],["C/S","C/S"]])} <span class="ob-k">(</span>${obChips("cs", [["1°","1°"],["R","R"]])}<span class="ob-k">)</span>`)}
+          ${obRow("", `<span class="ob-keep"><span class="ob-k">@</span> ${obInp("del_at", { type: "time" })}</span> <span class="ob-keep"><span class="ob-k">(GA</span> ${obInp("ga", { w: "3.2rem", inputmode: "decimal" })} <span class="ob-k">wks)</span></span>`)}
+        </div>
+        <div class="ob-block">${momAssess}${momSide}${momVS}</div>
+      </section>
+      <section class="ob-sec" data-stop>
+        <h2 class="ob-h">Baby</h2>
+        <div class="ob-box ob-static">
+          ${obRow("Baby", `${obChips("sex", [["B","B"],["G","G"]])} ${obInp("bname", { label: "Name" })}`)}
+          ${obRow("Apgars", `${obInp("apgar1", { w: "3.2rem", inputmode: "numeric" })} <span class="ob-k">/</span> ${obInp("apgar2", { w: "3.2rem", inputmode: "numeric" })} <span class="ob-k">ID Match</span> ${obChips("idmatch", [["Y","Y"],["N","N"]])}`)}
+          ${obRow("Wt", `<span class="ob-k">birth</span> ${obInp("wt_b", { w: "5.5rem" })} <span class="ob-k">now</span> ${obInp("wt_n", { w: "5.5rem" })} <span class="ob-k">Δ%</span> ${obInp("wt_p", { w: "4.2rem" })}`)}
+        </div>
+        <div class="ob-block">${babyAssess}${babySide}${babyVS}</div>
+      </section>
+      <div class="ob-foot" data-stop>
+        <p class="ob-note">Entries stay on this phone only. Nothing is sent or saved in the app files.</p>
+        <button type="button" class="btn danger" data-ob-clear>Clear sheet</button>
+      </div>`;
+  }
+
+
   /* ---------------- router ---------------- */
-  const VIEWS = { home: ["Do next", viewHome], tefl: ["Remote TEFL openings", viewTefl], todos: ["My To-Dos", viewTodos], calendar: ["Calendar", viewCalendar], opps: ["Opportunities", viewOpps], tracker: ["Tracker", viewTracker], docs: ["Docs", viewDocs] };
+  const VIEWS = { home: ["Do next", viewHome], tefl: ["Remote TEFL openings", viewTefl], todos: ["My To-Dos", viewTodos], calendar: ["Calendar", viewCalendar], opps: ["Opportunities", viewOpps], tracker: ["Tracker", viewTracker], docs: ["Docs", viewDocs], obsheet: ["Mother-baby sheet", viewObSheet] };
   const ALIAS = { top: "opps", strategy: "docs", legal: "docs" };
   function route() {
     let [tab, sub] = (location.hash.slice(1) || "home").split("/");
@@ -862,7 +974,7 @@
     if (tab === "docs") ui.doc = sub || ui.doc;
     if (tab === "calendar" && (sub === "month" || sub === "agenda")) ui.cal.view = sub;
     const v = VIEWS[tab] || VIEWS.home;
-    const tk = tab === "tefl" ? "home" : (VIEWS[tab] ? tab : "home");
+    const tk = tab === "tefl" ? "home" : tab === "obsheet" ? "docs" : (VIEWS[tab] ? tab : "home");
     document.querySelectorAll(".tabbar a").forEach((a) => (a.dataset.tab === tk ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
     $("#title").textContent = v[0];
     document.body.dataset.tab = tk;
@@ -880,6 +992,8 @@
   }
   main.addEventListener("click", (e) => {
     const t = e.target;
+    const obc = t.closest("[data-ob-chip]"); if (obc) { e.preventDefault(); e.stopPropagation(); obToggleChip(obc.dataset.obChip, obc.dataset.obVal); return; }
+    if (t.closest("[data-ob-clear]")) { e.preventDefault(); e.stopPropagation(); obClear(); return; }
     const tdb = t.closest("[data-todo]"); if (tdb) { e.preventDefault(); toggleTodo(tdb.dataset.todo); return; }
     const ab = t.closest("[data-arch]"); if (ab) { e.preventDefault(); setArchived(ab.dataset.arch, true); return; }
     if (t.closest("[data-export]")) { exportNotes(); return; }
@@ -920,8 +1034,12 @@
     if (grp === "tr") ui.tr.limit = 60;
     render();
   };
-  main.addEventListener("input", (e) => { if (e.target.matches("[data-note]")) onNoteInput(e.target); else if (e.target.type === "search") onFilter(e); });
+  main.addEventListener("input", (e) => {
+    if (e.target.matches("[data-ob-f]")) { OB[e.target.dataset.obF] = e.target.value; saveOB(); return; }
+    if (e.target.matches("[data-note]")) onNoteInput(e.target); else if (e.target.type === "search") onFilter(e);
+  });
   main.addEventListener("change", (e) => {
+    if (e.target.matches("[data-ob-f]")) { OB[e.target.dataset.obF] = e.target.value; saveOB(); return; }
     if (e.target.matches("[data-autodel]")) {
       try { localStorage.setItem(ADKEY, e.target.checked ? "1" : "0"); } catch (err) {}
       toast(e.target.checked ? `Auto-delete on: archived entries older than ${AD_DAYS} days will be deleted when the app opens` : "Auto-delete off: nothing will be deleted automatically");
