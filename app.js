@@ -627,6 +627,7 @@
         ${sbSection("needs_me", "Needs me — due soon", "📌", { full: true })}
         ${sbSection("waiting", "Waiting to hear back", "⏳", { full: true })}
         ${sbSection("optional", "Optional or on hold", "🅿️", { full: true, fold: true, open: true })}
+        ${sbSection("interview", "Interview required (parked)", "🎥", { full: true, fold: true, open: true })}
         ${sbDropped()}
         <details class="fold grp" data-g="${g}"${open ? " open" : ""}><summary>📇 Contacts</summary><div class="inner">${open ? viewCRM() : ""}</div></details>`;
     }
