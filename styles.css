@@ -494,3 +494,34 @@ details.fold.ap{position:relative}
 .dn-b b{font-size:15px;line-height:1.25}
 .dn-w{font-size:13px;color:var(--dc);font-weight:700}
 @media (prefers-color-scheme: dark){ .dn-w,.ap-t,.ap-date,.ap-sec{filter:brightness(1.6)} }
+
+/* v45 colour-coded status board */
+.sb-list{display:flex;flex-direction:column;gap:8px;margin:0 0 12px}
+.sb-card{--sc:#0f766e;background:color-mix(in srgb,var(--sc) 9%,var(--card));border:1px solid color-mix(in srgb,var(--sc) 28%,var(--line));border-left:7px solid var(--sc);border-radius:14px;padding:10px 12px}
+.sb-top{display:flex;gap:10px;align-items:center}
+.sb-emo{flex:0 0 38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:22px;background:color-mix(in srgb,var(--sc) 18%,var(--card))}
+.sb-card h3{margin:0;font-size:15.5px;line-height:1.25;color:var(--sc)}
+.sb-tags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+.sb-mk{display:inline-block;font-size:11.5px;font-weight:800;border-radius:999px;padding:2px 9px;background:var(--card);border:1px solid var(--line);color:var(--ink);white-space:nowrap}
+.sb-mk-any{background:#dcfce7;border-color:#86efac;color:#14532d}
+.sb-mk-proj{background:#fef9c3;border-color:#fde047;color:#713f12}
+.sb-mk-us{background:#fee2e2;border-color:#fca5a5;color:#7f1d1d}
+.sb-mk-inp{background:#e0f2fe;border-color:#7dd3fc;color:#0c4a6e}
+.sb-pay{font-size:12px;font-weight:700;color:var(--ink)}
+.sb-st{margin:4px 0 0;font-size:14px;line-height:1.4}
+.sb-nx{margin:5px 0 0;font-size:14px;line-height:1.4}
+.sb-nx b{color:var(--sc)}
+.sb-pl{margin:4px 0 0;font-size:12.5px;font-weight:700;opacity:.85}
+.sb-open{margin-top:8px}
+.sb-h{display:flex;align-items:center;gap:6px}
+.sb-n{display:inline-block;min-width:22px;text-align:center;font-size:12px;border-radius:999px;padding:1px 7px;background:#be185d;color:#fff}
+.sb-legend{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.sb-dropped{font-size:13px;line-height:1.5;margin:14px 2px 8px;padding:8px 10px;border-radius:10px;border:1px dashed var(--line);color:var(--muted, #555)}
+.sb-hero{border-radius:16px;padding:12px 14px;margin:0 0 12px;background:linear-gradient(135deg,#fde68a55,#a5f3fc55,#f9a8d455);border:1px solid var(--line)}
+.sb-hero h2{margin:0 0 2px;font-size:19px}.sb-hero p{margin:0 0 8px;font-size:13px}
+.sb-fold>.inner{padding-top:8px}
+@media (prefers-color-scheme: dark){
+  .sb-card{background:color-mix(in srgb,var(--sc) 17%,var(--card));border-left-color:color-mix(in srgb,var(--sc) 60%,#fff)}
+  .sb-card h3,.sb-nx b{color:color-mix(in srgb,var(--sc) 45%,#fff)}
+  .sb-emo{background:color-mix(in srgb,var(--sc) 30%,var(--card))}
+}

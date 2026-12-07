@@ -391,6 +391,30 @@
     if (!N.length) return "";
     return `<h2 class="sec">Due next</h2><div class="card list dn">${N.map((n, i) => `<div class="dn-row dn-${esc(n.color || "teal")}"><span class="dn-n">${i + 1}</span><span class="dn-e" aria-hidden="true">${esc(n.emoji || "")}</span><div class="dn-b"><b>${esc(n.title)}</b><span class="dn-w">${esc(n.when || "")}</span></div></div>`).join("")}</div>`;
   }
+  // v45: colour-coded status board (00_Index/status_board.json). Active to-dos on top, parked at the bottom, dropped = one line.
+  const SBC = { teal: "#0f766e", indigo: "#4338ca", amber: "#b45309", rose: "#be185d", green: "#15803d", purple: "#7e22ce", sky: "#0369a1", orange: "#c2410c" };
+  const SBM = { any: ["🟢", "Anywhere", "any"], proj: ["🟡", "Per project", "proj"], us: ["🔴", "US only", "us"], inperson: ["📍", "In person abroad", "inp"] };
+  const sbMark = (m) => { const x = SBM[m]; return x ? `<span class="sb-mk sb-mk-${x[2]}">${x[0]} ${esc(x[1])}</span>` : ""; };
+  function sbCard(x, full) {
+    const col = SBC[x.color] || SBC.teal, u = safeUrl(x.link);
+    return `<article class="sb-card${full ? " full" : ""}" style="--sc:${col}">
+      <div class="sb-top"><span class="sb-emo" aria-hidden="true">${esc(x.emoji || "✨")}</span><h3>${esc(x.name)}</h3></div>
+      <div class="sb-tags">${sbMark(x.marker)}${x.pay && full ? `<span class="sb-pay">💲 ${esc(x.pay)}</span>` : ""}</div>
+      ${x.status ? `<p class="sb-st">${esc(x.status)}</p>` : ""}
+      ${x.next ? `<p class="sb-nx"><b>Next:</b> ${esc(x.next)}</p>` : ""}
+      ${!full && x.pay ? `<p class="sb-pl">💲 ${esc(x.pay)}</p>` : ""}
+      ${full && u ? `<a class="btn sm sb-open" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Open →</a>` : ""}</article>`;
+  }
+  function sbLegend() { return `<div class="sb-legend">${Object.keys(SBM).map(sbMark).join("")}</div>`; }
+  function sbSection(key, title, emoji, opts) {
+    const B = D.board || {}, L = B[key] || [];
+    if (!L.length) return "";
+    const o = opts || {}, cards = L.map((x) => sbCard(x, o.full)).join("");
+    if (o.fold) { const g = "sb:" + key + (o.full ? ":f" : ""), open = ui.groups[g] ?? !!o.open;
+      return `<details class="fold grp sb-fold sb-${key}" data-g="${g}"${open ? " open" : ""}><summary>${emoji} ${esc(title)}<span class="n">${L.length}</span></summary><div class="inner sb-list">${cards}</div></details>`; }
+    return `<h2 class="sec sb-h sb-h-${key}">${emoji} ${esc(title)} <span class="sb-n">${L.length}</span></h2><div class="sb-list sb-${key}">${cards}</div>`;
+  }
+  function sbDropped() { const d = (D.board || {}).dropped; return d ? `<p class="sb-dropped"><b>Appendix dropped:</b> ${esc(d)}</p>` : ""; }
   function viewHome() {
     const pend = (D.pending || []).map((p, i) => { const id = "pend:" + i, open = ui.open.has(id);
       return `<li class="row alt${i % 4}${open ? " open" : ""}" data-id="${id}" tabindex="0" role="button" aria-expanded="${open}"><b>${esc(p.when)}</b><span class="nx">${linkify(p.text)}</span></li>`; }).join("");
@@ -424,6 +448,17 @@
     todo.forEach((a) => { if (catOf("act", a) !== "archived") going.add(nk(a.co)); });
     const fu = new Set(todo.filter((a) => catOf("act", a) === "followup").map((a) => nk(a.co))).size;
     const hello = `<div class="hello"><div class="hi hi-go"><b>${going.size}</b><span>things going</span></div><div class="hi hi-fu"><b>${fu}</b><span>${fu === 1 ? "needs" : "need"} a follow-up</span></div></div>`;
+    // v45 (Anne, Dec 7): at most 7 home items. Board replaces Due next + Gig platforms; parked at the bottom; dropped = one line.
+    if (D.board && (D.board.active || []).length) {
+      const B = D.board, na = (B.active || []).length, nw = (B.waiting || []).length;
+      const hello2 = `<div class="hello"><div class="hi hi-go"><b>${na + nw}</b><span>things going</span></div><div class="hi hi-fu"><b>${na}</b><span>${na === 1 ? "needs" : "need"} you now</span></div></div>`;
+      return `${appointmentsCard()}
+      ${hello2}
+      ${sbSection("active", "Your move today", "🎯")}${sbLegend()}
+      ${sbSection("waiting", "Waiting on them", "⏳", { fold: true })}
+      ${sbSection("parked", "Parked", "🅿️", { fold: true })}
+      ${sbDropped()}`;
+    }
     return `${appointmentsCard()}
       ${dueNextCard()}
       ${spareCard()}
@@ -577,6 +612,16 @@
     return TR;
   }
   function viewTracker() {
+    // v45: colour-coded job tracker on top (full details + links); Contacts folded underneath
+    if (D.board && (D.board.active || []).length) {
+      const B = D.board, g = "sb:contacts", open = !!ui.groups[g];
+      return `<div class="sb-hero"><h2>🌈 Job tracker</h2><p>${esc(B.updated ? "Updated " + B.updated : "")}</p>${sbLegend()}</div>
+        ${sbSection("active", "Your move", "🎯", { full: true })}
+        ${sbSection("waiting", "Waiting on them", "⏳", { full: true })}
+        ${sbSection("parked", "Parked", "🅿️", { full: true, fold: true, open: true })}
+        ${sbDropped()}
+        <details class="fold grp" data-g="${g}"${open ? " open" : ""}><summary>📇 Contacts</summary><div class="inner">${open ? viewCRM() : ""}</div></details>`;
+    }
     return viewCRM(); // v34: the Applications list was retired; this tab is now Contacts only
   }
   function viewTrackerApplicationsRetired() {
@@ -806,7 +851,7 @@
   }
 
   /* ---------------- router ---------------- */
-  const VIEWS = { home: ["Do next", viewHome], tefl: ["Remote TEFL openings", viewTefl], todos: ["My To-Dos", viewTodos], calendar: ["Calendar", viewCalendar], opps: ["Opportunities", viewOpps], tracker: ["Contacts", viewTracker], docs: ["Docs", viewDocs] };
+  const VIEWS = { home: ["Do next", viewHome], tefl: ["Remote TEFL openings", viewTefl], todos: ["My To-Dos", viewTodos], calendar: ["Calendar", viewCalendar], opps: ["Opportunities", viewOpps], tracker: ["Tracker", viewTracker], docs: ["Docs", viewDocs] };
   const ALIAS = { top: "opps", strategy: "docs", legal: "docs" };
   function route() {
     let [tab, sub] = (location.hash.slice(1) || "home").split("/");
@@ -864,6 +909,7 @@
     const g = e.target.dataset?.g; if (g) ui.groups[g] = e.target.open;
     if (g === "removed" && e.target.open && !e.target.querySelector(".rm")) render();   // body is built lazily
     if (g === "more" && e.target.open && !e.target.querySelector(".inner")) render();
+    if (g === "sb:contacts" && e.target.open && !e.target.querySelector(".inner *")) render();
     const d = e.target.dataset?.doc; if (d) { if (e.target.open) ui.doc = d; else if (ui.doc === d) ui.doc = null; }
   }, true);
   main.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-id]")) { e.preventDefault(); e.target.click(); } });
