@@ -373,7 +373,13 @@
     if (!S.length) return "";
     const open = ui.groups["spare"] ?? true;
     const row = (s, i) => `<li class="sp alt${i % 4}"><div class="top"><b>${esc(s.emoji || "")} ${esc(s.name)}</b>${s.link ? `<a class="small" href="${esc(s.link)}" target="_blank" rel="noopener noreferrer">Open →</a>` : ""}</div><p class="small muted">${esc(s.status || "")}</p><p class="small">${esc(s.next || "")}</p></li>`;
-    return `<details class="fold grp" data-g="spare"${open ? " open" : ""}><summary>Gig platforms<span class="n">${S.length}</span></summary><ul class="spare inner">${S.map(row).join("")}</ul></details>`;
+    const SECTIONS = ["Today", "Needs me — due soon", "Waiting to hear back", "Optional or on hold"];
+    const grouped = SECTIONS.map((name, si) => {
+      const rows = S.filter((s) => (s.section || "Optional or on hold") === name);
+      if (!rows.length) return "";
+      return `<h3 class="sp-h">${esc(name)}</h3><ul class="spare">${rows.map((s, i) => row(s, i + si)).join("")}</ul>`;
+    }).join("");
+    return `<details class="fold grp" data-g="spare"${open ? " open" : ""}><summary>Gig platforms<span class="n">${S.length}</span></summary><div class="inner">${grouped || `<ul class="spare">${S.map(row).join("")}</ul>`}</div></details>`;
   }
   // v44: Appointments (dated items, collapsible, grouped under a date heading) and fixed "Due next" list, from home.json
   function appointmentsCard() {
@@ -406,13 +412,16 @@
       ${full && u ? `<a class="btn sm sb-open" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Open →</a>` : ""}</article>`;
   }
   function sbLegend() { return `<div class="sb-legend">${Object.keys(SBM).map(sbMark).join("")}</div>`; }
+  function sbHas() { const B = D.board || {}; return ["today", "needs_me", "waiting", "optional"].some((k) => (B[k] || []).length); }
   function sbSection(key, title, emoji, opts) {
-    const B = D.board || {}, L = B[key] || [];
-    if (!L.length) return "";
-    const o = opts || {}, cards = L.map((x) => sbCard(x, o.full)).join("");
+    const B = D.board || {}, all = B[key] || [];
+    if (!all.length) return "";
+    const o = opts || {}, L = (o.limit && !o.full && !o.fold) ? all.slice(0, o.limit) : all;
+    const cards = L.map((x) => sbCard(x, o.full)).join("");
     if (o.fold) { const g = "sb:" + key + (o.full ? ":f" : ""), open = ui.groups[g] ?? !!o.open;
-      return `<details class="fold grp sb-fold sb-${key}" data-g="${g}"${open ? " open" : ""}><summary>${emoji} ${esc(title)}<span class="n">${L.length}</span></summary><div class="inner sb-list">${cards}</div></details>`; }
-    return `<h2 class="sec sb-h sb-h-${key}">${emoji} ${esc(title)} <span class="sb-n">${L.length}</span></h2><div class="sb-list sb-${key}">${cards}</div>`;
+      return `<details class="fold grp sb-fold sb-${key}" data-g="${g}"${open ? " open" : ""}><summary>${emoji} ${esc(title)}<span class="n">${all.length}</span></summary><div class="inner sb-list">${cards}</div></details>`; }
+    const extra = all.length > L.length ? `<p class="sb-more muted small">${all.length - L.length} more on the Tracker tab</p>` : "";
+    return `<h2 class="sec sb-h sb-h-${key}">${emoji} ${esc(title)} <span class="sb-n">${all.length}</span></h2><div class="sb-list sb-${key}">${cards}</div>${extra}`;
   }
   function sbDropped() { const d = (D.board || {}).dropped; return d ? `<p class="sb-dropped"><b>Appendix dropped:</b> ${esc(d)}</p>` : ""; }
   function viewHome() {
@@ -448,15 +457,13 @@
     todo.forEach((a) => { if (catOf("act", a) !== "archived") going.add(nk(a.co)); });
     const fu = new Set(todo.filter((a) => catOf("act", a) === "followup").map((a) => nk(a.co))).size;
     const hello = `<div class="hello"><div class="hi hi-go"><b>${going.size}</b><span>things going</span></div><div class="hi hi-fu"><b>${fu}</b><span>${fu === 1 ? "needs" : "need"} a follow-up</span></div></div>`;
-    // v45 (Anne, Dec 7): at most 7 home items. Board replaces Due next + Gig platforms; parked at the bottom; dropped = one line.
-    if (D.board && (D.board.active || []).length) {
-      const B = D.board, na = (B.active || []).length, nw = (B.waiting || []).length;
-      const hello2 = `<div class="hello"><div class="hi hi-go"><b>${na + nw}</b><span>things going</span></div><div class="hi hi-fu"><b>${na}</b><span>${na === 1 ? "needs" : "need"} you now</span></div></div>`;
+    // v46 (Anne, Dec 7): four categories only. Home shows Today (at most 7), other categories folded. No stats.
+    if (sbHas()) {
       return `${appointmentsCard()}
-      ${hello2}
-      ${sbSection("active", "Your move today", "🎯")}${sbLegend()}
-      ${sbSection("waiting", "Waiting on them", "⏳", { fold: true })}
-      ${sbSection("parked", "Parked", "🅿️", { fold: true })}
+      ${sbSection("today", "Today", "🎯", { limit: 7 })}${sbLegend()}
+      ${sbSection("needs_me", "Needs me — due soon", "📌", { fold: true })}
+      ${sbSection("waiting", "Waiting to hear back", "⏳", { fold: true })}
+      ${sbSection("optional", "Optional or on hold", "🅿️", { fold: true })}
       ${sbDropped()}`;
     }
     return `${appointmentsCard()}
@@ -613,12 +620,13 @@
   }
   function viewTracker() {
     // v45: colour-coded job tracker on top (full details + links); Contacts folded underneath
-    if (D.board && (D.board.active || []).length) {
+    if (sbHas()) {
       const B = D.board, g = "sb:contacts", open = !!ui.groups[g];
       return `<div class="sb-hero"><h2>🌈 Job tracker</h2><p>${esc(B.updated ? "Updated " + B.updated : "")}</p>${sbLegend()}</div>
-        ${sbSection("active", "Your move", "🎯", { full: true })}
-        ${sbSection("waiting", "Waiting on them", "⏳", { full: true })}
-        ${sbSection("parked", "Parked", "🅿️", { full: true, fold: true, open: true })}
+        ${sbSection("today", "Today", "🎯", { full: true })}
+        ${sbSection("needs_me", "Needs me — due soon", "📌", { full: true })}
+        ${sbSection("waiting", "Waiting to hear back", "⏳", { full: true })}
+        ${sbSection("optional", "Optional or on hold", "🅿️", { full: true, fold: true, open: true })}
         ${sbDropped()}
         <details class="fold grp" data-g="${g}"${open ? " open" : ""}><summary>📇 Contacts</summary><div class="inner">${open ? viewCRM() : ""}</div></details>`;
     }
@@ -704,10 +712,17 @@
           ${done ? `<p class="todo-when">✅ Done ${fmtDate(String(TD[t.id]).slice(0, 10))}</p>` : ""}</div>
         <button type="button" class="todo-chk" data-todo="${esc(t.id)}" aria-pressed="${done}" aria-label="${done ? "Mark not done: " : "Mark done: "}${esc(t.title)}">${done ? "✓ Done" : "Done?"}</button>
       </article>`; };
-    const order = T.map((t, i) => [t, i]).sort((a, b) => (!!TD[a[0].id] - !!TD[b[0].id]) || a[1] - b[1]);
-    return `<div class="todo-hi"><b>${left}</b><span>${left === 1 ? "thing" : "things"} only you can do${T.length - left ? ` · ${T.length - left} done 🎉` : ""}</span></div>
-      <p class="count">Your own list, one at a time. Tap <b>Done?</b> when finished (saved on this phone; tap again to undo).</p>
-      <div class="todos">${order.map(([t, i]) => card(t, i)).join("") || `<p class="muted center pad">Nothing on your list right now. 🎉</p>`}</div>`;
+    const SECTIONS = [["Today", "🎯"], ["Needs me — due soon", "📌"], ["Waiting to hear back", "⏳"], ["Optional or on hold", "🅿️"]];
+    const secOf = (t) => SECTIONS.some((s) => s[0] === t.section) ? t.section : "Optional or on hold";
+    const blocks = SECTIONS.map(([name, emo], si) => {
+      const rows = T.map((t, i) => [t, i]).filter(([t]) => secOf(t) === name)
+        .sort((a, b) => (!!TD[a[0].id] - !!TD[b[0].id]) || a[1] - b[1]);
+      if (!rows.length) return "";
+      const g = "todo:" + si, open = ui.groups[g] ?? (si < 2);
+      return `<details class="fold grp sb-fold" data-g="${g}"${open ? " open" : ""}><summary>${emo} ${esc(name)}<span class="n">${rows.length}</span></summary><div class="inner todos">${rows.map(([t, i]) => card(t, i)).join("")}</div></details>`;
+    }).join("");
+    return `<p class="count">Your list, in four groups. Tap <b>Done?</b> when finished (saved on this phone; tap again to undo).</p>
+      ${blocks || `<p class="muted center pad">Nothing on your list right now. 🎉</p>`}`;
   }
   function toggleTodo(id) {
     const was = !!TD[id];
