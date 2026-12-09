@@ -736,7 +736,7 @@
   // v53: home tab "Do next" = the full pending list from queue.json, plus the folded done pile and parked list. Nothing else.
   function viewDoNext() {
     const Q = D.queue || {}, Dn = Q.done || [], Pk = Q.parked_or_waiting || [];
-    return `<div class="q-wrap">${qPendingList("🎯 Do next")}${qDoneFold(Dn)}${qParkedFold(Pk)}</div>`;
+    return `<div class="q-wrap">${qPendingList("🎯 Do next")}${qDoneFold(Dn)}${qParkedFold(Pk)}${qRefFold(Q.reference_notes || [])}</div>`;
   }
   function qDoneFold(Dn) {
     const dg = "q:done", dOpen = !!ui.groups[dg];
@@ -748,9 +748,15 @@
     return Pk.length ? `<details class="fold grp q-parked" data-g="${pg}"${pOpen ? " open" : ""}><summary>🅿️ Parked or waiting on them<span class="n">${Pk.length}</span></summary><ul class="inner q-done-list">${Pk.map((d) =>
       `<li><b>${esc(d.platform || "")}</b><p class="small">${esc(d.what || "")}</p></li>`).join("")}</ul></details>` : "";
   }
+  // v55 (Dec 9): non-urgent reference notes (queue.json reference_notes). Folded, collapsed by default; not pending, not a follow-up, not on the calendar.
+  function qRefFold(Rf) {
+    const rg = "q:ref", rOpen = !!ui.groups[rg];
+    return Rf.length ? `<details class="fold grp q-ref" data-g="${rg}"${rOpen ? " open" : ""}><summary>📝 Reference notes (not to-dos)<span class="n">${Rf.length}</span></summary><ul class="inner q-done-list">${Rf.map((d) =>
+      `<li><b>${esc(d.platform || "")}</b><p class="small">${esc(d.what || "")}</p></li>`).join("")}</ul></details>` : "";
+  }
   function queueSection() {
     const Q = D.queue || {};
-    return `<div class="q-wrap">${qPendingList("📋 Pending: due first")}${qDoneFold(Q.done || [])}${qParkedFold(Q.parked_or_waiting || [])}</div>`;
+    return `<div class="q-wrap">${qPendingList("📋 Pending: due first")}${qDoneFold(Q.done || [])}${qParkedFold(Q.parked_or_waiting || [])}${qRefFold(Q.reference_notes || [])}</div>`;
   }
   // v53: My To-Dos shows only the single-source queue (pending + done pile + parked). The older four-group list
   // (my_todos.json) is no longer shown here, so done and pending items can't mix.
