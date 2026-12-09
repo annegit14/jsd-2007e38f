@@ -457,15 +457,9 @@
     todo.forEach((a) => { if (catOf("act", a) !== "archived") going.add(nk(a.co)); });
     const fu = new Set(todo.filter((a) => catOf("act", a) === "followup").map((a) => nk(a.co))).size;
     const hello = `<div class="hello"><div class="hi hi-go"><b>${going.size}</b><span>things going</span></div><div class="hi hi-fu"><b>${fu}</b><span>${fu === 1 ? "needs" : "need"} a follow-up</span></div></div>`;
-    // v46 (Anne, Dec 7): four categories only. Home shows Today (at most 7), other categories folded. No stats.
-    if (sbHas()) {
-      return `${appointmentsCard()}
-      ${sbSection("today", "Today", "🎯", { limit: 7 })}${sbLegend()}
-      ${sbSection("needs_me", "Needs me — due soon", "📌", { fold: true })}
-      ${sbSection("waiting", "Waiting to hear back", "⏳", { fold: true })}
-      ${sbSection("optional", "Optional or on hold", "🅿️", { fold: true })}
-      ${sbDropped()}`;
-    }
+    // v53 (Dec 9): the Do next tab is the single-source pending queue (00_Index/queue.json) only.
+    // The old status-board "Today" list, home Appointments and Due next no longer appear here.
+    if ((D.queue || {}).pending) return viewDoNext();
     return `${appointmentsCard()}
       ${dueNextCard()}
       ${spareCard()}
@@ -623,8 +617,7 @@
     if (sbHas()) {
       const B = D.board, g = "sb:contacts", open = !!ui.groups[g];
       return `<div class="sb-hero"><h2>🌈 Job tracker</h2><p>${esc(B.updated ? "Updated " + B.updated : "")}</p>${sbLegend()}</div>
-        ${sbSection("today", "Today", "🎯", { full: true })}
-        ${sbSection("needs_me", "Needs me — due soon", "📌", { full: true })}
+        <p class="sb-link"><a href="#home">🎯 Your pending to-dos are on the Do next tab →</a></p>
         ${sbSection("waiting", "Waiting to hear back", "⏳", { full: true })}
         ${sbSection("optional", "Optional or on hold", "🅿️", { full: true, fold: true, open: true })}
         ${sbSection("interview", "Interview required (parked)", "🎥", { full: true, fold: true, open: true })}
@@ -716,32 +709,51 @@
     return q.due_text || ("Due " + q.due);
   }
   function qSortKey(q) { return q.due ? (q.due_sort || q.due + "T23:59") : "9999"; }
-  function queueSection() {
-    const Q = D.queue || {}, P = (Q.pending || []).map((q, i) => [q, i]).sort((a, b) => qSortKey(a[0]).localeCompare(qSortKey(b[0])) || a[1] - b[1]).map((x) => x[0]);
-    const Dn = Q.done || [], Pk = Q.parked_or_waiting || [];
-    if (!P.length && !Dn.length) return "";
-    const card = (q, i) => { const u = safeUrl(q.link), col = SBC[q.color] || SBC.teal;
-      const left = qDaysLeft(q.due), soon = left !== null && left <= 7;
-      const lt = qLeftText(left);
-      return `<article class="q-card" style="--qc:${col}">
-        <div class="q-top"><span class="q-n">${i + 1}</span><span class="q-emo" aria-hidden="true">${esc(q.emoji || "📌")}</span><h3>${esc(q.platform || "")}</h3></div>
-        ${q.type ? `<span class="q-type">${esc(q.type)}</span>` : ""}
-        <p class="q-due${soon ? " soon" : ""}${q.due ? "" : " none"}">⏰ ${esc(qDueLabel(q))}${lt ? ` · <span class="q-left">${esc(lt)}</span>` : ""}</p>
-        ${q.what ? `<p class="q-what">${esc(q.what)}</p>` : ""}
-        ${q.next ? `<p class="q-next"><b>Next step:</b> ${esc(q.next)}</p>` : ""}
-        ${q.status ? `<p class="q-st small muted">${esc(q.status)}</p>` : ""}
-        ${u ? `<a class="btn sm q-open" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Open →</a>` : ""}</article>`; };
-    const pend = `<h2 class="sec q-h">📋 Pending: due first <span class="sb-n">${P.length}</span></h2>
-      <p class="count small">Only things still waiting on you or a reply, soonest deadline first. Items with no deadline follow, most important first. Days left are counted from today.</p>
-      <div class="q-list">${P.map(card).join("") || `<p class="muted center pad">Nothing pending. 🎉</p>`}</div>`;
-    const dg = "q:done", dOpen = !!ui.groups[dg];
-    const done = Dn.length ? `<details class="fold grp q-done" data-g="${dg}"${dOpen ? " open" : ""}><summary>✅ Done pile<span class="n">${Dn.length}</span></summary><ul class="inner q-done-list">${Dn.map((d) =>
-      `<li><b>${esc(d.platform || "")}</b>${d.done_text ? ` <span class="q-chip">${esc(d.done_text)}</span>` : ""}<p class="small">${esc(d.what || "")}</p></li>`).join("")}</ul></details>` : "";
-    const pg = "q:parked", pOpen = !!ui.groups[pg];
-    const parked = Pk.length ? `<details class="fold grp q-parked" data-g="${pg}"${pOpen ? " open" : ""}><summary>🅿️ Parked or waiting on them<span class="n">${Pk.length}</span></summary><ul class="inner q-done-list">${Pk.map((d) =>
-      `<li><b>${esc(d.platform || "")}</b><p class="small">${esc(d.what || "")}</p></li>`).join("")}</ul></details>` : "";
-    return `<div class="q-wrap">${pend}${done}${parked}</div>`;
+  // v53 (Dec 9): ONE source for the queue, 00_Index/queue.json (D.queue). Do next (home) and My To-Dos both call qPending(),
+  // so they always show the same pending items in the same order. Items marked done/closed in the source are never listed as pending.
+  function qPending() {
+    const Q = D.queue || {};
+    return (Q.pending || []).filter((q) => !q.done && !/^(done|closed|completed)$/i.test(String(q.state || "")))
+      .map((q, i) => [q, i]).sort((a, b) => qSortKey(a[0]).localeCompare(qSortKey(b[0])) || a[1] - b[1]).map((x) => x[0]);
   }
+  function qCard(q, i) { const u = safeUrl(q.link), col = SBC[q.color] || SBC.teal;
+    const left = qDaysLeft(q.due), soon = left !== null && left <= 7;
+    const lt = qLeftText(left);
+    return `<article class="q-card" style="--qc:${col}">
+      <div class="q-top"><span class="q-n">${i + 1}</span><span class="q-emo" aria-hidden="true">${esc(q.emoji || "📌")}</span><h3>${esc(q.name || q.platform || "")}</h3></div>
+      <p class="q-plat">${q.type ? `<span class="q-type">${esc(q.type)}</span>` : ""}${q.platform && q.name ? `<span class="q-pf">Platform: <b>${esc(q.platform)}</b></span>` : ""}</p>
+      <p class="q-due${soon ? " soon" : ""}${q.due ? "" : " none"}">⏰ ${esc(qDueLabel(q))}${lt ? ` · <span class="q-left">${esc(lt)}</span>` : ""}</p>
+      ${q.what ? `<p class="q-what">${esc(q.what)}</p>` : ""}
+      ${q.next ? `<p class="q-next"><b>Next step:</b> ${esc(q.next)}</p>` : ""}
+      ${q.status ? `<p class="q-st small muted">${esc(q.status)}</p>` : ""}
+      ${u ? `<a class="btn sm q-open" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Open →</a>` : ""}</article>`; }
+  function qPendingList(title) {
+    const P = qPending();
+    return `<h2 class="sec q-h">${title} <span class="sb-n">${P.length}</span></h2>
+      <p class="count small">Everything still pending, soonest deadline first. Items with no deadline follow, most important first. Days left are counted from today.</p>
+      <div class="q-list">${P.map(qCard).join("") || `<p class="muted center pad">Nothing pending. 🎉</p>`}</div>`;
+  }
+  // v53: home tab "Do next" = the full pending list from queue.json, plus the folded done pile and parked list. Nothing else.
+  function viewDoNext() {
+    const Q = D.queue || {}, Dn = Q.done || [], Pk = Q.parked_or_waiting || [];
+    return `<div class="q-wrap">${qPendingList("🎯 Do next")}${qDoneFold(Dn)}${qParkedFold(Pk)}</div>`;
+  }
+  function qDoneFold(Dn) {
+    const dg = "q:done", dOpen = !!ui.groups[dg];
+    return Dn.length ? `<details class="fold grp q-done" data-g="${dg}"${dOpen ? " open" : ""}><summary>✅ Done pile<span class="n">${Dn.length}</span></summary><ul class="inner q-done-list">${Dn.map((d) =>
+      `<li><b>${esc(d.platform || "")}</b>${d.done_text ? ` <span class="q-chip">${esc(d.done_text)}</span>` : ""}<p class="small">${esc(d.what || "")}</p></li>`).join("")}</ul></details>` : "";
+  }
+  function qParkedFold(Pk) {
+    const pg = "q:parked", pOpen = !!ui.groups[pg];
+    return Pk.length ? `<details class="fold grp q-parked" data-g="${pg}"${pOpen ? " open" : ""}><summary>🅿️ Parked or waiting on them<span class="n">${Pk.length}</span></summary><ul class="inner q-done-list">${Pk.map((d) =>
+      `<li><b>${esc(d.platform || "")}</b><p class="small">${esc(d.what || "")}</p></li>`).join("")}</ul></details>` : "";
+  }
+  function queueSection() {
+    const Q = D.queue || {};
+    return `<div class="q-wrap">${qPendingList("📋 Pending: due first")}${qDoneFold(Q.done || [])}${qParkedFold(Q.parked_or_waiting || [])}</div>`;
+  }
+  // v53: My To-Dos shows only the single-source queue (pending + done pile + parked). The older four-group list
+  // (my_todos.json) is no longer shown here, so done and pending items can't mix.
   function viewTodos() {
     const T = D.todos || [], left = T.filter((t) => !TD[t.id]).length;
     const card = (t, i) => { const done = !!TD[t.id], u = safeUrl(t.link);
@@ -768,8 +780,7 @@
       const g = "todo:" + si, open = ui.groups[g] ?? (si < 2);
       return `<details class="fold grp sb-fold" data-g="${g}"${open ? " open" : ""}><summary>${emo} ${esc(name)}<span class="n">${rows.length}</span></summary><div class="inner todos">${rows.map(([t, i]) => card(t, i)).join("")}</div></details>`;
     }).join("");
-    return `${queueSection()}<p class="count">Your list, in four groups. Tap <b>Done?</b> when finished (saved on this phone; tap again to undo).</p>
-      ${blocks || `<p class="muted center pad">Nothing on your list right now. 🎉</p>`}`;
+    return queueSection();
   }
   function toggleTodo(id) {
     const was = !!TD[id];
@@ -1152,7 +1163,7 @@
     el.innerHTML = `<span class="hdr-today">${esc(nyTodayLong())}</span>${stamp ? `<span class="hdr-stamp">${stamp}</span>` : ""}`;
   }
   setInterval(() => { if (typeof D !== "undefined" && D) paintHeader(); }, 60000);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && typeof D !== "undefined" && D) { paintHeader(); if (location.hash.startsWith("#todos")) render(); } });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && typeof D !== "undefined" && D) { paintHeader(); if (!location.hash || /^#(todos|home)/.test(location.hash)) render(); } });
   async function getJSON(url) { const r = await fetch(url, { cache: "no-cache" }); if (!r.ok) throw new Error(r.status); return r.json(); }
   let LOADED = null;   // fingerprint of the data this page shows (iv of the encrypted file, or "generated")
   function showUpdate() {
