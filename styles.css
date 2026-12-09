@@ -573,3 +573,25 @@ details.fold.ap{position:relative}
 .ob-assess .ob-row:has(.ob-in-wide){flex-direction:column;align-items:stretch}
 .ob-assess .ob-row:has(.ob-in-wide) > .ob-k{padding-top:0}
 .ob-assess .ob-row:has(.ob-in-wide) .ob-v{flex-direction:column;align-items:stretch;width:100%}
+
+/* ---------- v51 (Dec 9): Interviews & assessments queue + Done pile (My To-Dos tab) ---------- */
+.q-wrap{margin:0 0 14px}
+.q-h{color:#4338ca}
+.q-list{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.q-card{--qc:#0f766e;background:color-mix(in srgb,var(--qc) 8%,var(--card));border:1px solid color-mix(in srgb,var(--qc) 25%,var(--line));border-left:6px solid var(--qc);border-radius:14px;padding:10px 12px}
+.q-top{display:flex;align-items:center;gap:8px}
+.q-top h3{font-size:16px;margin:0;line-height:1.25}
+.q-n{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;border-radius:50%;background:var(--qc);color:#fff;font-weight:800;font-size:14px}
+.q-emo{font-size:22px;line-height:1}
+.q-due{display:inline-block;margin:6px 0 4px!important;padding:3px 9px;border-radius:999px;font-weight:700;font-size:13px!important;background:color-mix(in srgb,var(--qc) 16%,var(--card))}
+.q-due.soon{background:#fde68a;color:#78350f}
+.q-due.none{font-weight:600;opacity:.8}
+.q-card p{margin:2px 0;font-size:14px;line-height:1.4}
+.q-open{margin-top:6px}
+.q-done>summary,.q-parked>summary{font-weight:700}
+.q-done-list{list-style:none;padding:6px 0 0;margin:0;display:flex;flex-direction:column;gap:6px}
+.q-done-list li{background:color-mix(in srgb,#15803d 8%,var(--card));border-left:5px solid #15803d;border-radius:10px;padding:8px 10px}
+.q-parked .q-done-list li{background:color-mix(in srgb,#6b7280 8%,var(--card));border-left-color:#6b7280}
+.q-done-list p{margin:2px 0 0}
+.q-chip{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:#dcfce7;color:#14532d;margin-left:4px}
+@media (prefers-color-scheme: dark){ .q-due.soon{background:#854d0e;color:#fef3c7} .q-chip{background:#14532d;color:#dcfce7} .q-h{color:#a5b4fc} }

@@ -696,6 +696,41 @@
   const TKEY = "ag-dash-todo-done";   // { id: ISO time ticked }. NOT cleared by "Lock & forget".
   let TD = loadJ(TKEY);
   const TCOL = ["#0f766e", "#4338ca", "#b45309", "#be185d", "#7e22ce", "#0369a1", "#15803d", "#c2410c"];
+  // v51 (Dec 9): Interviews & assessments queue, due first, plus a folded Done pile (00_Index/interview_queue.json)
+  const QDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  function qDueLabel(q) {
+    if (q.due_text) return q.due_text;
+    if (!q.due) return "No deadline found";
+    const d = new Date(q.due + "T12:00:00Z");
+    return "Due " + QDAY[d.getUTCDay()] + " " + d.toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" });
+  }
+  function qSortKey(q) { return q.due ? (q.due_sort || q.due + "T23:59") : "9999"; }
+  function queueSection() {
+    const Q = D.queue || {}, P = (Q.pending || []).map((q, i) => [q, i]).sort((a, b) => qSortKey(a[0]).localeCompare(qSortKey(b[0])) || a[1] - b[1]).map((x) => x[0]);
+    const Dn = Q.done || [], Pk = Q.parked_or_waiting || [];
+    if (!P.length && !Dn.length) return "";
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+    const card = (q, i) => { const u = safeUrl(q.link), col = SBC[q.color] || SBC.teal;
+      const soon = q.due && q.due <= addDaysIso(today, 6);
+      return `<article class="q-card" style="--qc:${col}">
+        <div class="q-top"><span class="q-n">${i + 1}</span><span class="q-emo" aria-hidden="true">${esc(q.emoji || "📌")}</span><h3>${esc(q.platform || "")}</h3></div>
+        <p class="q-due${soon ? " soon" : ""}${q.due ? "" : " none"}">⏰ ${esc(qDueLabel(q))}</p>
+        ${q.what ? `<p class="q-what">${esc(q.what)}</p>` : ""}
+        ${q.status ? `<p class="q-st"><b>Status:</b> ${esc(q.status)}</p>` : ""}
+        ${q.where ? `<p class="q-wh"><b>Where:</b> ${esc(q.where)}</p>` : ""}
+        ${u ? `<a class="btn sm q-open" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Open →</a>` : ""}</article>`; };
+    const pend = `<h2 class="sec q-h">📋 Pending: due first <span class="sb-n">${P.length}</span></h2>
+      <p class="count small">Interviews, assessments, offers and application steps you still need to do, soonest deadline first. Items with no deadline are at the bottom.</p>
+      <div class="q-list">${P.map(card).join("") || `<p class="muted center pad">Nothing pending. 🎉</p>`}</div>`;
+    const dg = "q:done", dOpen = !!ui.groups[dg];
+    const done = Dn.length ? `<details class="fold grp q-done" data-g="${dg}"${dOpen ? " open" : ""}><summary>✅ Done pile<span class="n">${Dn.length}</span></summary><ul class="inner q-done-list">${Dn.map((d) =>
+      `<li><b>${esc(d.platform || "")}</b>${d.done_text ? ` <span class="q-chip">${esc(d.done_text)}</span>` : ""}<p class="small">${esc(d.what || "")}</p></li>`).join("")}</ul></details>` : "";
+    const pg = "q:parked", pOpen = !!ui.groups[pg];
+    const parked = Pk.length ? `<details class="fold grp q-parked" data-g="${pg}"${pOpen ? " open" : ""}><summary>🅿️ Parked or waiting on them<span class="n">${Pk.length}</span></summary><ul class="inner q-done-list">${Pk.map((d) =>
+      `<li><b>${esc(d.platform || "")}</b><p class="small">${esc(d.what || "")}</p></li>`).join("")}</ul></details>` : "";
+    return `<div class="q-wrap">${pend}${done}${parked}</div>`;
+  }
+  const addDaysIso = (s, n) => { const d = new Date(s + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
   function viewTodos() {
     const T = D.todos || [], left = T.filter((t) => !TD[t.id]).length;
     const card = (t, i) => { const done = !!TD[t.id], u = safeUrl(t.link);
@@ -722,7 +757,7 @@
       const g = "todo:" + si, open = ui.groups[g] ?? (si < 2);
       return `<details class="fold grp sb-fold" data-g="${g}"${open ? " open" : ""}><summary>${emo} ${esc(name)}<span class="n">${rows.length}</span></summary><div class="inner todos">${rows.map(([t, i]) => card(t, i)).join("")}</div></details>`;
     }).join("");
-    return `<p class="count">Your list, in four groups. Tap <b>Done?</b> when finished (saved on this phone; tap again to undo).</p>
+    return `${queueSection()}<p class="count">Your list, in four groups. Tap <b>Done?</b> when finished (saved on this phone; tap again to undo).</p>
       ${blocks || `<p class="muted center pad">Nothing on your list right now. 🎉</p>`}`;
   }
   function toggleTodo(id) {
