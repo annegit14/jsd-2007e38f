@@ -595,3 +595,11 @@ details.fold.ap{position:relative}
 .q-done-list p{margin:2px 0 0}
 .q-chip{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:#dcfce7;color:#14532d;margin-left:4px}
 @media (prefers-color-scheme: dark){ .q-due.soon{background:#854d0e;color:#fef3c7} .q-chip{background:#14532d;color:#dcfce7} .q-h{color:#a5b4fc} }
+
+/* ---------- v52 (Dec 9): header shows today's date live (US Eastern) ---------- */
+#updated{display:flex;flex-direction:column;align-items:flex-end;line-height:1.2;text-align:right}
+#updated .hdr-today{font-size:13px;font-weight:700;color:var(--ink)}
+#updated .hdr-stamp{font-size:11px}
+.q-type{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;padding:2px 8px;border-radius:999px;background:var(--qc);color:#fff;margin:6px 0 2px}
+.q-left{font-weight:800}
+.q-next{margin-top:4px!important}
