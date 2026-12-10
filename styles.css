@@ -354,8 +354,8 @@ body[data-tab=todos]{--accent:var(--t-todos)}
 .todo.done h3{text-decoration:line-through;text-decoration-thickness:2px}
 
 /* ---------- v29: Calendar tab (plum accent; read-only agenda + month grid) ---------- */
-.tabbar{grid-template-columns:repeat(6,1fr)}
-@media (max-width:420px){ .tabbar a{font-size:9.5px} .tabbar svg{width:21px;height:21px} }
+.tabbar{grid-template-columns:repeat(7,1fr)}
+@media (max-width:420px){ .tabbar a{font-size:9px} .tabbar svg{width:20px;height:20px} }
 @media (max-width:360px){ .tabbar a{font-size:8.5px} }
 :root{--t-cal:#86198f}
 @media (prefers-color-scheme: dark){ :root{--t-cal:#f0abfc} }
@@ -611,3 +611,27 @@ details.fold.ap{position:relative}
 .q-plat .q-type{margin:0}
 .q-pf{font-size:12.5px;color:var(--muted,#555)}
 .sb-link{margin:6px 0 10px;font-weight:700}
+
+/* ---------- v59 (Dec 10): Payments tab (7th tab, green) ---------- */
+:root{--t-pay:#047857}
+@media (prefers-color-scheme: dark){ :root{--t-pay:#6ee7b7} }
+body[data-tab=payments]{--accent:var(--t-pay)}
+.tabbar a[data-tab=payments]{--accent:var(--t-pay)}
+@media (max-width:360px){ .tabbar a{font-size:8px} .tabbar svg{width:19px;height:19px} }
+.pay-hero{background:linear-gradient(135deg,color-mix(in srgb,#047857 14%,var(--card)),color-mix(in srgb,#0369a1 12%,var(--card)));border:1px solid color-mix(in srgb,#047857 30%,var(--line));border-radius:16px;padding:10px 12px;margin-bottom:10px}
+.pay-hero h2{margin:0 0 6px;font-size:18px;color:#047857}
+.pay-h{color:#047857}
+.pay-card{--pc:#0369a1;background:color-mix(in srgb,var(--pc) 8%,var(--card));border:1px solid color-mix(in srgb,var(--pc) 25%,var(--line));border-left:6px solid var(--pc);border-radius:14px;padding:10px 12px}
+.pay-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.pay-top h3{font-size:15px;margin:0;line-height:1.3}
+.pay-amt{font-weight:800;font-size:20px;color:var(--pc);white-space:nowrap}
+.pay-amt small{font-size:11px;font-weight:600;opacity:.8}
+.pay-card p{margin:3px 0;font-size:14px;line-height:1.4}
+.pay-when{display:inline-block;padding:2px 9px;border-radius:999px;font-weight:700;font-size:13px!important;background:color-mix(in srgb,var(--pc) 16%,var(--card))}
+.pay-btns{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+.pay-form{display:flex;flex-direction:column;gap:8px;padding-top:8px}
+.pay-form label{display:flex;flex-direction:column;gap:3px;font-size:13px;font-weight:600}
+.pay-form input,.pay-form select{font:inherit;font-size:16px;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit;min-height:44px}
+.pay-log>summary{font-weight:700;color:#047857}
+.pay-cn{font-size:13px;margin:0 0 6px;padding:6px 10px;border-radius:10px;background:color-mix(in srgb,#6b7280 10%,var(--card))}
+.pay-exp{margin-top:6px}

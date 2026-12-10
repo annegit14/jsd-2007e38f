@@ -1041,8 +1041,85 @@
   }
 
 
+
+  /* ---------------- v59 (Dec 10): Payments tab (source 00_Index/payments.json; new payments are logged on this device) ---------------- */
+  const PKEY = "ag-dash-payments";   // { added: [{id,date,client,amount,status,notes}], recv: {id: {date, amount}}, gone: {id: 1} }. NOT cleared by "Lock & forget".
+  let PY = (() => { const p = loadJ(PKEY); return { added: Array.isArray(p.added) ? p.added : [], recv: p.recv || {}, gone: p.gone || {} }; })();
+  const savePY = () => saveJ(PKEY, PY);
+  const money = (n) => (n === null || n === undefined || n === "" || isNaN(Number(n))) ? "amount TBD" : "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 });
+  function payItems() {
+    const src = ((D.payments || {}).items || []).map((p) => ({ ...p, src: true }));
+    const mine = PY.added.map((p) => ({ ...p, src: false }));
+    return src.concat(mine).filter((p) => !PY.gone[p.id]).map((p) => {
+      const r = PY.recv[p.id];
+      return r ? { ...p, status: "received", rdate: r.date, ramount: r.amount } : p;
+    });
+  }
+  function payCard(p) {
+    const col = p.status === "received" ? "#15803d" : p.status === "later" ? "#6b7280" : "#0369a1";
+    const amt = p.status === "received" && p.ramount != null && p.ramount !== "" ? p.ramount : p.amount;
+    const when = p.status === "received" ? (p.rdate ? "Received " + fmtDate(p.rdate) : "Received")
+      : p.date ? (p.status === "expected" ? "Expected around " : "") + fmtDate(p.date) : (p.status === "later" ? "Not funded yet" : "Date to be confirmed");
+    const btn = p.status === "expected" ? `<button type="button" class="btn sm pay-recv" data-pay-recv="${esc(p.id)}">✅ Mark received</button>`
+      : p.status === "received" ? `<button type="button" class="btn sm" data-pay-undo="${esc(p.id)}">Undo</button>` : "";
+    const rm = p.src ? "" : `<button type="button" class="btn sm danger" data-pay-del="${esc(p.id)}">Remove</button>`;
+    return `<article class="pay-card" style="--pc:${col}">
+      <div class="pay-top"><h3>${esc(p.client || "Payment")}</h3><span class="pay-amt">${esc(money(amt))}${p.est ? '<small> est.</small>' : ""}</span></div>
+      <p class="pay-when">📅 ${esc(when)}</p>
+      ${p.notes ? `<p class="pay-notes">${esc(p.notes)}</p>` : ""}
+      ${btn || rm ? `<div class="pay-btns">${btn}${rm}</div>` : ""}</article>`;
+  }
+  function viewPayments() {
+    const P = payItems(), sum = (a) => a.reduce((t, p) => t + (Number((p.status === "received" && p.ramount != null && p.ramount !== "" ? p.ramount : p.amount)) || 0), 0);
+    const ex = P.filter((p) => p.status === "expected"), lt = P.filter((p) => p.status === "later"), rc = P.filter((p) => p.status === "received");
+    const sec = (title, arr, emo, extra) => arr.length ? `<h2 class="sec pay-h">${emo} ${esc(title)} <span class="sb-n">${arr.length}</span></h2>${extra || ""}<div class="q-list">${arr.map(payCard).join("")}</div>` : "";
+    const notes = ((D.payments || {}).contract_notes || []).map((n) => `<p class="pay-cn"><b>${esc(n.title)}:</b> ${esc(n.text)}</p>`).join("");
+    const today = nyTodayIso();
+    return `<div class="q-wrap pay-wrap">
+      <div class="pay-hero"><h2>💵 Payments</h2>
+        <div class="hello"><div class="hi hi-go"><b>${esc(money(sum(ex)))}</b><span>waiting to arrive</span></div><div class="hi hi-fu"><b>${esc(money(sum(rc)))}</b><span>received so far</span></div></div>
+        <p class="small">${rc.length ? "" : "No payments received yet. "}Tap “Mark received” when money lands. The numbers only add up what’s listed here.</p></div>
+      <details class="fold grp pay-log" data-g="pay:log"${ui.groups["pay:log"] ? " open" : ""}><summary>➕ Log a payment</summary>
+        <form class="inner pay-form" data-payform autocomplete="off">
+          <label>Date<input type="date" name="date" value="${today}"></label>
+          <label>Client or platform<input type="text" name="client" placeholder="Upwork, micro1, Mercor…" required></label>
+          <label>Amount (USD)<input type="number" name="amount" inputmode="decimal" step="0.01" min="0" placeholder="0.00" required></label>
+          <label>Status<select name="status"><option value="received">Received</option><option value="expected">Expected</option></select></label>
+          <label>Notes<input type="text" name="notes" placeholder="Optional"></label>
+          <button type="submit" class="btn primary">Save payment</button>
+          <p class="small muted">Saved on this device only. Tell Grok Bot about it too and it goes on every device.</p></form></details>
+      ${sec("Expected", ex, "⏳")}${sec("Not funded or not started yet", lt, "🔜", notes)}${sec("Received", rc, "✅")}
+      ${P.length ? `<button type="button" class="btn sm pay-exp" data-pay-export>Copy payments as text</button>` : `<p class="muted center pad">Nothing logged yet.</p>`}
+    </div>`;
+  }
+  function payAdd(f) {
+    const v = (n) => String((f.elements[n] || {}).value || "").trim();
+    const amount = parseFloat(v("amount"));
+    if (!v("client") || isNaN(amount) || amount < 0) { toast("Please add the client and an amount"); return; }
+    const id = "pay-me-" + Date.now().toString(36);
+    const rec = { id, date: v("date"), client: v("client"), amount, status: v("status") === "expected" ? "expected" : "received", notes: v("notes") };
+    PY.added.push(rec);
+    if (rec.status === "received") PY.recv[id] = { date: rec.date || nyTodayIso(), amount };
+    savePY(); ui.groups["pay:log"] = false; render();
+    toast("Payment saved on this device", () => { PY.added = PY.added.filter((x) => x.id !== id); delete PY.recv[id]; savePY(); render(); });
+  }
+  function payRecv(id) {
+    const p = payItems().find((x) => x.id === id); if (!p) return;
+    const a = window.prompt("Amount received (USD)", p.amount != null ? String(p.amount) : "");
+    if (a === null) return;
+    const n = parseFloat(a); if (isNaN(n) || n < 0) { toast("That amount didn't look right"); return; }
+    PY.recv[id] = { date: nyTodayIso(), amount: n }; savePY(); render();
+    toast("Marked received 💵", () => { delete PY.recv[id]; savePY(); render(); });
+  }
+  function payExport() {
+    const lines = payItems().map((p) => `${p.status.toUpperCase()}: ${p.client} | ${money(p.status === "received" && p.ramount != null ? p.ramount : p.amount)} | ${p.status === "received" ? (p.rdate || "") : (p.date || "")} | ${p.notes || ""}`);
+    const txt = "Payments (" + nyTodayIso() + ")\n" + lines.join("\n");
+    try { navigator.clipboard.writeText(txt).then(() => toast("Copied"), () => toast("Couldn't copy")); } catch (e) { toast("Couldn't copy"); }
+  }
+  main.addEventListener("submit", (e) => { const f = e.target.closest("[data-payform]"); if (f) { e.preventDefault(); payAdd(f); } });
+
   /* ---------------- router ---------------- */
-  const VIEWS = { home: ["Do next", viewHome], tefl: ["Remote TEFL openings", viewTefl], todos: ["My To-Dos", viewTodos], calendar: ["Calendar", viewCalendar], opps: ["Opportunities", viewOpps], tracker: ["Tracker", viewTracker], docs: ["Docs", viewDocs], obsheet: ["Mother-baby sheet", viewObSheet] };
+  const VIEWS = { home: ["Do next", viewHome], tefl: ["Remote TEFL openings", viewTefl], todos: ["My To-Dos", viewTodos], payments: ["Payments", viewPayments], calendar: ["Calendar", viewCalendar], opps: ["Opportunities", viewOpps], tracker: ["Tracker", viewTracker], docs: ["Docs", viewDocs], obsheet: ["Mother-baby sheet", viewObSheet] };
   const ALIAS = { top: "opps", strategy: "docs", legal: "docs" };
   function route() {
     let [tab, sub] = (location.hash.slice(1) || "home").split("/");
@@ -1073,6 +1150,10 @@
     const t = e.target;
     const obc = t.closest("[data-ob-chip]"); if (obc) { e.preventDefault(); e.stopPropagation(); obToggleChip(obc.dataset.obChip, obc.dataset.obVal); return; }
     if (t.closest("[data-ob-clear]")) { e.preventDefault(); e.stopPropagation(); obClear(); return; }
+    const prb = t.closest("[data-pay-recv]"); if (prb) { e.preventDefault(); payRecv(prb.dataset.payRecv); return; }
+    const pub = t.closest("[data-pay-undo]"); if (pub) { e.preventDefault(); const k = pub.dataset.payUndo, was = PY.recv[k]; delete PY.recv[k]; savePY(); render(); toast("Moved back to expected", () => { PY.recv[k] = was; savePY(); render(); }); return; }
+    const pdb = t.closest("[data-pay-del]"); if (pdb) { e.preventDefault(); const k = pdb.dataset.payDel; if (window.confirm("Remove this payment from this device?")) { PY.added = PY.added.filter((x) => x.id !== k); delete PY.recv[k]; savePY(); render(); } return; }
+    if (t.closest("[data-pay-export]")) { e.preventDefault(); payExport(); return; }
     const tdb = t.closest("[data-todo]"); if (tdb) { e.preventDefault(); toggleTodo(tdb.dataset.todo); return; }
     const ab = t.closest("[data-arch]"); if (ab) { e.preventDefault(); setArchived(ab.dataset.arch, true); return; }
     if (t.closest("[data-export]")) { exportNotes(); return; }
