@@ -716,11 +716,25 @@
     return (Q.pending || []).filter((q) => !q.done && !/^(done|closed|completed)$/i.test(String(q.state || "")))
       .map((q, i) => [q, i]).sort((a, b) => qSortKey(a[0]).localeCompare(qSortKey(b[0])) || a[1] - b[1]).map((x) => x[0]);
   }
+  // v60 (Dec 12): lane badge so Anne sees at a glance what needs her, what is blocked, what is active and what is only waiting on others.
+  const QLANE = { action: ["🟠", "Needs you"], blocked: ["🔴", "Blocked"], active: ["🟢", "Active"], scheduled: ["🔵", "Scheduled"], waiting: ["⏳", "Waiting on others"] };
+  function laneChip(l) { const x = QLANE[l]; return x ? `<p class="q-lane q-lane-${esc(l)}"><span>${x[0]} ${esc(x[1])}</span></p>` : ""; }
+  function laneSummary() {
+    const P = qPending(), Pk = (D.queue || {}).parked_or_waiting || [];
+    const n = (l) => P.filter((q) => q.lane === l).length, w = Pk.filter((x) => x.lane === "waiting").length;
+    const bits = [];
+    if (n("action")) bits.push(`<span class="q-lane q-lane-action"><span>🟠 ${n("action")} need${n("action") === 1 ? "s" : ""} you</span></span>`);
+    if (n("blocked")) bits.push(`<span class="q-lane q-lane-blocked"><span>🔴 ${n("blocked")} blocked</span></span>`);
+    if (n("active") + n("scheduled")) bits.push(`<span class="q-lane q-lane-active"><span>🟢 ${n("active") + n("scheduled")} active or scheduled</span></span>`);
+    if (w) bits.push(`<span class="q-lane q-lane-waiting"><span>⏳ ${w} waiting on others</span></span>`);
+    return bits.length ? `<div class="q-sum">${bits.join("")}</div>` : "";
+  }
   function qCard(q, i) { const u = safeUrl(q.link), col = SBC[q.color] || SBC.teal;
     const left = qDaysLeft(q.due), soon = left !== null && left <= 7;
     const lt = qLeftText(left);
     return `<article class="q-card" style="--qc:${col}">
       <div class="q-top"><span class="q-n">${i + 1}</span><span class="q-emo" aria-hidden="true">${esc(q.emoji || "📌")}</span><h3>${esc(q.name || q.platform || "")}</h3></div>
+      ${laneChip(q.lane)}
       <p class="q-plat">${q.type ? `<span class="q-type">${esc(q.type)}</span>` : ""}${q.platform && q.name ? `<span class="q-pf">Platform: <b>${esc(q.platform)}</b></span>` : ""}</p>
       <p class="q-due${soon ? " soon" : ""}${q.due ? "" : " none"}">⏰ ${esc(qDueLabel(q))}${lt ? ` · <span class="q-left">${esc(lt)}</span>` : ""}</p>
       ${q.what ? `<p class="q-what">${esc(q.what)}</p>` : ""}
@@ -730,7 +744,8 @@
   function qPendingList(title) {
     const P = qPending();
     return `<h2 class="sec q-h">${title} <span class="sb-n">${P.length}</span></h2>
-      <p class="count small">Everything still pending, soonest deadline first. Items with no deadline follow, most important first. Days left are counted from today.</p>
+      ${laneSummary()}
+      <p class="count small">Soonest deadline first. Items with no deadline follow, most important first. Days left are counted from today.</p>
       <div class="q-list">${P.map(qCard).join("") || `<p class="muted center pad">Nothing pending. 🎉</p>`}</div>`;
   }
   // v53: home tab "Do next" = the full pending list from queue.json, plus the folded done pile and parked list. Nothing else.
@@ -744,9 +759,11 @@
       `<li><b>${esc(d.platform || "")}</b>${d.done_text ? ` <span class="q-chip">${esc(d.done_text)}</span>` : ""}<p class="small">${esc(d.what || "")}</p></li>`).join("")}</ul></details>` : "";
   }
   function qParkedFold(Pk) {
-    const pg = "q:parked", pOpen = !!ui.groups[pg];
-    return Pk.length ? `<details class="fold grp q-parked" data-g="${pg}"${pOpen ? " open" : ""}><summary>🅿️ Parked or waiting on them<span class="n">${Pk.length}</span></summary><ul class="inner q-done-list">${Pk.map((d) =>
-      `<li><b>${esc(d.platform || "")}</b><p class="small">${esc(d.what || "")}</p></li>`).join("")}</ul></details>` : "";
+    const li = (d) => `<li><b>${esc((d.emoji ? d.emoji + " " : "") + (d.platform || ""))}</b><p class="small">${esc(d.what || "")}</p></li>`;
+    const W = Pk.filter((d) => d.lane === "waiting"), O = Pk.filter((d) => d.lane !== "waiting");
+    const wg = "q:waiting", wOpen = !!ui.groups[wg], pg = "q:parked", pOpen = !!ui.groups[pg];
+    return (W.length ? `<details class="fold grp q-waiting" data-g="${wg}"${wOpen ? " open" : ""}><summary>⏳ Waiting on others<span class="n">${W.length}</span></summary><ul class="inner q-done-list">${W.map(li).join("")}</ul></details>` : "")
+      + (O.length ? `<details class="fold grp q-parked" data-g="${pg}"${pOpen ? " open" : ""}><summary>🅿️ Parked or optional<span class="n">${O.length}</span></summary><ul class="inner q-done-list">${O.map(li).join("")}</ul></details>` : "");
   }
   // v55 (Dec 9): non-urgent reference notes (queue.json reference_notes). Folded, collapsed by default; not pending, not a follow-up, not on the calendar.
   function qRefFold(Rf) {
