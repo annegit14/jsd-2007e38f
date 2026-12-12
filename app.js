@@ -676,7 +676,8 @@
       <div class="md">${lane.map((r) => `<details class="sub"><summary><b>${esc(r.lane)}</b> ${r.draft ? `<span class="chip ok">DRAFT – review</span>` : ""}<span class="small muted"> ${esc(r.f)}</span></summary>${r.md ? md(r.md) : ""}</details>`).join("")}
       <p class="small muted">Existing: ${old.map((r) => esc(r.f.split("/").pop())).join(" · ")}</p></div></details>` : "";
     const sheetLink = `<a class="card ob-enter" href="#obsheet"><b>Mother-baby sheet</b><span class="prev">Fill in and update on this phone. Entries stay on this phone only.</span></a>`;
-    return `${sheetLink}${docs.length ? docs.slice(0, 1).map((d) => `<details class="fold doc" data-doc="${esc(d.k)}"${ui.doc === d.k ? " open" : ""}>
+    const bbLink = D.babybrain && D.babybrain.sections ? `<a class="card bb-enter" href="#babybrain"><b>🍼 Baby Brain</b><span class="prev">Project brief for the new-mom app idea (not a job). Open the full package.</span></a>` : "";
+    return `${bbLink}${sheetLink}${docs.length ? docs.slice(0, 1).map((d) => `<details class="fold doc" data-doc="${esc(d.k)}"${ui.doc === d.k ? " open" : ""}>
         <summary><span><b>${esc(d.t)}</b>${d.s ? `<span class="prev">${esc(d.s)}</span>` : ""}</span></summary>${md(d.md)}</details>`).join("") : ""}${resumes}${docs.slice(1).map((d) => `<details class="fold doc" data-doc="${esc(d.k)}"${ui.doc === d.k ? " open" : ""}>
         <summary><span><b>${esc(d.t)}</b>${d.s ? `<span class="prev">${esc(d.s)}</span>` : ""}</span></summary>${md(d.md)}</details>`).join("") || `<p class="muted center pad">No documents found.</p>`}
       <div class="footer">${esc(D.version || "")} · built ${esc(D.built || D.generated)}${miss.length ? ` · Missing: ${miss.map(esc).join("; ")}` : ""}
@@ -1135,8 +1136,34 @@
   }
   main.addEventListener("submit", (e) => { const f = e.target.closest("[data-payform]"); if (f) { e.preventDefault(); payAdd(f); } });
 
+
+  /* ---------------- v61 (Dec 12): Baby Brain project brief (NOT a job; source 00_Index/baby_brain.json; read-only, plus a private note on this device) ---------------- */
+  const BBKEY = "ag-dash-babybrain-ideas";   // { text }. Saved on this device only. NOT cleared by "Lock & forget".
+  let BBN = loadJ(BBKEY);
+  function bbLine(it) {
+    return '<li class="bb-it"><b>' + esc(it.t) + "</b>" + (it.lvl ? ' <span class="bb-lvl">' + esc(it.lvl) + "</span>" : "") + (it.d ? '<span class="bb-d">' + esc(it.d) + "</span>" : "") + "</li>";
+  }
+  function viewBabyBrain() {
+    const B = D.babybrain || {};
+    if (!B.sections) return '<p class="muted center pad">The Baby Brain brief is not in this build.</p>';
+    const secs = B.sections.map((s) => {
+      const key = "bb:" + s.id, open = key in ui.groups ? ui.groups[key] : !!s.open;
+      let h = (s.paras || []).map((p) => '<p class="bb-p">' + esc(p) + "</p>").join("");
+      (s.groups || []).forEach((g) => { h += '<h3 class="bb-h">' + esc(g.name) + '</h3><ul class="bb-ul">' + g.items.map(bbLine).join("") + "</ul>"; });
+      if (s.prompts) { let n = 1; Object.keys(s.prompts).forEach((c) => { h += '<h3 class="bb-h">' + esc(c) + '</h3><ol class="bb-ol" start="' + n + '">' + s.prompts[c].map((x) => { n++; return "<li>“" + esc(x) + "”</li>"; }).join("") + "</ol>"; }); }
+      if ((s.items || []).length) h += '<ul class="bb-ul">' + s.items.map(bbLine).join("") + "</ul>";
+      (s.paras2 || []).forEach((p) => { h += '<p class="bb-p">' + esc(p) + "</p>"; });
+      if ((s.items2 || []).length) h += '<ul class="bb-ul">' + s.items2.map(bbLine).join("") + "</ul>";
+      if ((s.next || []).length) h += '<div class="bb-next"><b>Next step</b>' + s.next.map((n) => "<p>" + esc(n) + "</p>").join("") + "</div>";
+      if (s.id === "ideas") h += '<label class="bb-note">My ideas (saved on this phone only)<textarea data-bb-ideas rows="5" placeholder="Type an idea here any time…">' + esc(BBN.text || "") + "</textarea></label>";
+      return '<details class="fold grp bb-fold" data-g="' + esc(key) + '"' + (open ? " open" : "") + "><summary>" + esc(s.emoji || "") + " " + esc(s.title) + '</summary><div class="inner bb-body">' + h + "</div></details>";
+    }).join("");
+    return '<div class="q-wrap bb-wrap"><div class="bb-hero"><h2>🍼 ' + esc(B.title || "Baby Brain") + "</h2><p>" + esc(B.tagline || "") + '</p><p class="small muted">Project brief · updated ' + esc(B.updated || "") + " · kept up to date by Grok Bot</p></div>" + secs + '<a class="btn sm" href="#docs">← Back to Docs</a></div>';
+  }
+  main.addEventListener("input", (e) => { const t = e.target.closest && e.target.closest("[data-bb-ideas]"); if (t) { BBN = { text: t.value }; saveJ(BBKEY, BBN); } });
+
   /* ---------------- router ---------------- */
-  const VIEWS = { home: ["Do next", viewHome], tefl: ["Remote TEFL openings", viewTefl], todos: ["My To-Dos", viewTodos], payments: ["Payments", viewPayments], calendar: ["Calendar", viewCalendar], opps: ["Opportunities", viewOpps], tracker: ["Tracker", viewTracker], docs: ["Docs", viewDocs], obsheet: ["Mother-baby sheet", viewObSheet] };
+  const VIEWS = { home: ["Do next", viewHome], tefl: ["Remote TEFL openings", viewTefl], todos: ["My To-Dos", viewTodos], payments: ["Payments", viewPayments], calendar: ["Calendar", viewCalendar], opps: ["Opportunities", viewOpps], tracker: ["Tracker", viewTracker], docs: ["Docs", viewDocs], obsheet: ["Mother-baby sheet", viewObSheet], babybrain: ["Baby Brain", viewBabyBrain] };
   const ALIAS = { top: "opps", strategy: "docs", legal: "docs" };
   function route() {
     let [tab, sub] = (location.hash.slice(1) || "home").split("/");
@@ -1147,7 +1174,7 @@
     if (tab === "docs") ui.doc = sub || ui.doc;
     if (tab === "calendar" && (sub === "month" || sub === "agenda")) ui.cal.view = sub;
     const v = VIEWS[tab] || VIEWS.home;
-    const tk = tab === "tefl" ? "home" : tab === "obsheet" ? "docs" : (VIEWS[tab] ? tab : "home");
+    const tk = tab === "tefl" ? "home" : tab === "obsheet" || tab === "babybrain" ? "docs" : (VIEWS[tab] ? tab : "home");
     document.querySelectorAll(".tabbar a").forEach((a) => (a.dataset.tab === tk ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
     $("#title").textContent = v[0];
     document.body.dataset.tab = tk;

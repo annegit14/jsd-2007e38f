@@ -645,3 +645,26 @@ body[data-tab=payments]{--accent:var(--t-pay)}
 .q-card:has(.q-lane-blocked){background:color-mix(in srgb,#be185d 9%,var(--card))}
 .q-waiting>summary{font-weight:700}
 .q-waiting .q-done-list li{background:color-mix(in srgb,#0369a1 8%,var(--card));border-left-color:#0369a1}
+
+/* v61 (Dec 12): Baby Brain project brief (Docs > Baby Brain; additive only) */
+:root{--t-bb:#be185d}
+@media (prefers-color-scheme: dark){ :root{--t-bb:#f9a8d4} }
+.bb-enter{display:block;text-decoration:none;color:inherit;margin:0 0 12px;border-left:4px solid var(--t-bb)}
+.bb-enter b{display:block;font-size:16px;margin:0 0 2px}
+.bb-hero{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--t-bb);border-radius:var(--radius);padding:12px;margin:0 0 10px}
+.bb-hero h2{margin:0 0 4px;font-size:20px}
+.bb-hero p{margin:0 0 4px}
+.bb-wrap details.fold.grp>summary{border-left:3px solid var(--t-bb)}
+.bb-body{padding:4px 12px 12px}
+.bb-p{margin:6px 0;line-height:1.45}
+.bb-h{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:12px 0 4px;font-weight:700}
+.bb-ul,.bb-ol{margin:4px 0;padding-left:0;list-style:none}
+.bb-ol{padding-left:22px;list-style:decimal}
+.bb-ol li{margin:0 0 8px;line-height:1.45;font-style:italic}
+.bb-it{margin:0 0 9px;padding-left:12px;border-left:3px solid color-mix(in srgb,var(--t-bb) 45%,transparent);line-height:1.4}
+.bb-d{display:block;color:var(--muted);font-size:13.5px;margin-top:1px}
+.bb-lvl{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px;background:color-mix(in srgb,var(--t-bb) 14%,transparent);color:var(--t-bb);white-space:normal}
+.bb-next{background:color-mix(in srgb,var(--t-bb) 10%,transparent);border-radius:10px;padding:8px 12px;margin:8px 0}
+.bb-next p{margin:4px 0 0}
+.bb-note{display:block;font-weight:700;font-size:13px;margin-top:10px}
+.bb-note textarea{display:block;width:100%;box-sizing:border-box;margin-top:4px;font:inherit;font-weight:400;padding:8px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit}
