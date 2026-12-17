@@ -742,17 +742,37 @@
       ${q.next ? `<p class="q-next"><b>Next step:</b> ${esc(q.next)}</p>` : ""}
       ${q.status ? `<p class="q-st small muted">${esc(q.status)}</p>` : ""}
       ${u ? `<a class="btn sm q-open" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Open →</a>` : ""}</article>`; }
-  function qPendingList(title) {
+  // v62 (Dec 16): Do next dropdown. Collapsed = one line (name + status/due); expanded = full details.
+  function qDrop(q, i) { const u = safeUrl(q.link), col = SBC[q.color] || SBC.teal;
+    const left = qDaysLeft(q.due), soon = left !== null && left <= 7, lt = qLeftText(left);
+    const g = "qd:" + (q.id || i), open = !!ui.groups[g];
+    const lane = QLANE[q.lane];
+    const line2 = q.summary || qDueLabel(q);
+    return `<details class="fold q-drop" data-g="${esc(g)}" style="--qc:${col}"${open ? " open" : ""}>
+      <summary><span class="q-n">${i + 1}</span><span class="q-emo" aria-hidden="true">${esc(q.emoji || "📌")}</span>
+        <span class="qd-txt"><b class="qd-name">${esc(q.name || q.platform || "")}</b><span class="qd-sum${soon ? " soon" : ""}">${esc(line2)}</span></span></summary>
+      <div class="qd-body">
+        ${lane ? `<p class="q-lane q-lane-${esc(q.lane)}"><span>${lane[0]} ${esc(lane[1])}</span></p>` : ""}
+        <p class="q-due${soon ? " soon" : ""}${q.due ? "" : " none"}">⏰ ${esc(qDueLabel(q))}${lt ? ` · <span class="q-left">${esc(lt)}</span>` : ""}</p>
+        ${q.what ? `<p class="q-what"><b>About:</b> ${esc(q.what)}</p>` : ""}
+        ${q.pay ? `<p><b>Pay:</b> ${esc(q.pay)}</p>` : ""}
+        ${q.hours ? `<p><b>Hours:</b> ${esc(q.hours)}</p>` : ""}
+        ${q.status ? `<p><b>Status:</b> ${esc(q.status)}</p>` : ""}
+        ${q.next ? `<p class="q-next"><b>Next step:</b> ${esc(q.next)}</p>` : ""}
+        ${q.platform ? `<p class="small muted">${q.type ? esc(q.type) + " · " : ""}Platform: ${esc(q.platform)}</p>` : ""}
+        ${u ? `<a class="btn sm q-open" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Open →</a>` : ""}
+      </div></details>`; }
+  function qPendingList(title, dropdown) {
     const P = qPending();
     return `<h2 class="sec q-h">${title} <span class="sb-n">${P.length}</span></h2>
       ${laneSummary()}
-      <p class="count small">Soonest deadline first. Items with no deadline follow, most important first. Days left are counted from today.</p>
-      <div class="q-list">${P.map(qCard).join("") || `<p class="muted center pad">Nothing pending. 🎉</p>`}</div>`;
+      <p class="count small">${dropdown ? "Tap an item to open its details. " : ""}Soonest deadline first. Items with no deadline follow, most important first. Days left are counted from today.</p>
+      <div class="q-list">${P.map(dropdown ? qDrop : qCard).join("") || `<p class="muted center pad">Nothing pending. 🎉</p>`}</div>`;
   }
   // v53: home tab "Do next" = the full pending list from queue.json, plus the folded done pile and parked list. Nothing else.
   function viewDoNext() {
     const Q = D.queue || {}, Dn = Q.done || [], Pk = Q.parked_or_waiting || [];
-    return `<div class="q-wrap">${qPendingList("🎯 Do next")}${qDoneFold(Dn)}${qParkedFold(Pk)}${qRefFold(Q.reference_notes || [])}</div>`;
+    return `<div class="q-wrap">${qPendingList("🎯 Do next", true)}${qDoneFold(Dn)}${qParkedFold(Pk)}${qRefFold(Q.reference_notes || [])}</div>`;
   }
   function qDoneFold(Dn) {
     const dg = "q:done", dOpen = !!ui.groups[dg];
