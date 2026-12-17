@@ -714,8 +714,10 @@
   // so they always show the same pending items in the same order. Items marked done/closed in the source are never listed as pending.
   function qPending() {
     const Q = D.queue || {};
-    return (Q.pending || []).filter((q) => !q.done && !/^(done|closed|completed)$/i.test(String(q.state || "")))
-      .map((q, i) => [q, i]).sort((a, b) => qSortKey(a[0]).localeCompare(qSortKey(b[0])) || a[1] - b[1]).map((x) => x[0]);
+    const L = (Q.pending || []).filter((q) => !q.done && !/^(done|closed|completed)$/i.test(String(q.state || "")));
+    // v63 (Dec 16): tiered queue keeps the file order (grouped by tier); otherwise soonest deadline first.
+    if ((Q.tiers || []).length) return L;
+    return L.map((q, i) => [q, i]).sort((a, b) => qSortKey(a[0]).localeCompare(qSortKey(b[0])) || a[1] - b[1]).map((x) => x[0]);
   }
   // v60 (Dec 12): lane badge so Anne sees at a glance what needs her, what is blocked, what is active and what is only waiting on others.
   const QLANE = { action: ["🟠", "Needs you"], blocked: ["🔴", "Blocked"], active: ["🟢", "Active"], scheduled: ["🔵", "Scheduled"], waiting: ["⏳", "Waiting on others"] };
@@ -748,7 +750,7 @@
     const g = "qd:" + (q.id || i), open = !!ui.groups[g];
     const lane = QLANE[q.lane];
     const line2 = q.summary || qDueLabel(q);
-    return `<details class="fold q-drop" data-g="${esc(g)}" style="--qc:${col}"${open ? " open" : ""}>
+    return `<details class="fold q-drop${q.tier === 1 ? " t1" : ""}" data-g="${esc(g)}" style="--qc:${q.tier === 1 ? "#7e22ce" : col}"${open ? " open" : ""}>
       <summary><span class="q-n">${i + 1}</span><span class="q-emo" aria-hidden="true">${esc(q.emoji || "📌")}</span>
         <span class="qd-txt"><b class="qd-name">${esc(q.name || q.platform || "")}</b><span class="qd-sum${soon ? " soon" : ""}">${esc(line2)}</span></span></summary>
       <div class="qd-body">
@@ -762,8 +764,25 @@
         ${q.platform ? `<p class="small muted">${q.type ? esc(q.type) + " · " : ""}Platform: ${esc(q.platform)}</p>` : ""}
         ${u ? `<a class="btn sm q-open" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Open →</a>` : ""}
       </div></details>`; }
+  // v63 (Dec 16): five tiers from queue.json "tiers"; each item stays a collapsible dropdown.
+  function qTieredList(title, dropdown) {
+    const Q = D.queue || {}, P = qPending(), tiers = Q.tiers || [];
+    let n = 0;
+    const body = tiers.map((t) => {
+      const items = P.filter((q) => Number(q.tier) === Number(t.n));
+      const rows = items.map((q) => { n += 1; return dropdown ? qDrop(q, n - 1) : qCard(q, n - 1); }).join("");
+      return `<section class="q-tier qt-${esc(t.style || "gray")}" data-tier="${esc(t.n)}">
+        <h3 class="q-tier-h"><span class="qt-n">${esc(t.n)}</span><span class="qt-t">Tier ${esc(t.n)} · ${esc(t.title)}</span>${t.badge ? `<span class="qt-badge">${esc(t.badge)}</span>` : ""}<span class="qt-c">${items.length}</span></h3>
+        <div class="q-list">${rows || `<p class="muted small">Nothing here right now.</p>`}</div></section>`;
+    }).join("");
+    const rest = P.filter((q) => !tiers.some((t) => Number(q.tier) === Number(t.n)));
+    const extra = rest.length ? `<div class="q-list">${rest.map((q) => { n += 1; return dropdown ? qDrop(q, n - 1) : qCard(q, n - 1); }).join("")}</div>` : "";
+    return `<h2 class="sec q-h">${title} <span class="sb-n">${P.length}</span></h2>
+      <p class="count small">${dropdown ? "Tap an item to open its details." : ""}</p>${body}${extra}`;
+  }
   function qPendingList(title, dropdown) {
     const P = qPending();
+    if (((D.queue || {}).tiers || []).length) return qTieredList(title, dropdown);
     return `<h2 class="sec q-h">${title} <span class="sb-n">${P.length}</span></h2>
       ${laneSummary()}
       <p class="count small">${dropdown ? "Tap an item to open its details. " : ""}Soonest deadline first. Items with no deadline follow, most important first. Days left are counted from today.</p>
@@ -794,7 +813,7 @@
   }
   function queueSection() {
     const Q = D.queue || {};
-    return `<div class="q-wrap">${qPendingList("📋 Pending: due first")}${qDoneFold(Q.done || [])}${qParkedFold(Q.parked_or_waiting || [])}${qRefFold(Q.reference_notes || [])}</div>`;
+    return `<div class="q-wrap">${qPendingList("📋 Pending: due first", true)}${qDoneFold(Q.done || [])}${qParkedFold(Q.parked_or_waiting || [])}${qRefFold(Q.reference_notes || [])}</div>`;
   }
   // v53: My To-Dos shows only the single-source queue (pending + done pile + parked). The older four-group list
   // (my_todos.json) is no longer shown here, so done and pending items can't mix.
