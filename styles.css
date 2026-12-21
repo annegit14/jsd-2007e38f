@@ -628,6 +628,7 @@ body[data-tab=payments]{--accent:var(--t-pay)}
 .pay-amt small{font-size:11px;font-weight:600;opacity:.8}
 .pay-card p{margin:3px 0;font-size:14px;line-height:1.4}
 .pay-when{display:inline-block;padding:2px 9px;border-radius:999px;font-weight:700;font-size:13px!important;background:color-mix(in srgb,var(--pc) 16%,var(--card))}
+.pay-dest{font-size:13.5px!important;padding:3px 9px;border-radius:10px;background:color-mix(in srgb,var(--pc) 10%,var(--card))}
 .pay-btns{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
 .pay-form{display:flex;flex-direction:column;gap:8px;padding-top:8px}
 .pay-form label{display:flex;flex-direction:column;gap:3px;font-size:13px;font-weight:600}

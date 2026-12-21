@@ -1123,6 +1123,7 @@
     return `<article class="pay-card" style="--pc:${col}">
       <div class="pay-top"><h3>${esc(p.client || "Payment")}</h3><span class="pay-amt">${esc(money(amt))}${p.est ? '<small> est.</small>' : ""}</span></div>
       <p class="pay-when">📅 ${esc(when)}</p>
+      ${p.destination ? `<p class="pay-dest">🏦 <b>Destination:</b> ${esc(p.destination)}</p>` : ""}
       ${p.notes ? `<p class="pay-notes">${esc(p.notes)}</p>` : ""}
       ${btn || rm ? `<div class="pay-btns">${btn}${rm}</div>` : ""}</article>`;
   }
@@ -1142,6 +1143,7 @@
           <label>Client or platform<input type="text" name="client" placeholder="Upwork, micro1, Mercor…" required></label>
           <label>Amount (USD)<input type="number" name="amount" inputmode="decimal" step="0.01" min="0" placeholder="0.00" required></label>
           <label>Status<select name="status"><option value="received">Received</option><option value="expected">Expected</option></select></label>
+          <label>Destination<input type="text" name="destination" placeholder="Optional, e.g. Upwork balance, Truist"></label>
           <label>Notes<input type="text" name="notes" placeholder="Optional"></label>
           <button type="submit" class="btn primary">Save payment</button>
           <p class="small muted">Saved on this device only. Tell Grok Bot about it too and it goes on every device.</p></form></details>
@@ -1154,7 +1156,7 @@
     const amount = parseFloat(v("amount"));
     if (!v("client") || isNaN(amount) || amount < 0) { toast("Please add the client and an amount"); return; }
     const id = "pay-me-" + Date.now().toString(36);
-    const rec = { id, date: v("date"), client: v("client"), amount, status: v("status") === "expected" ? "expected" : "received", notes: v("notes") };
+    const rec = { id, date: v("date"), client: v("client"), amount, status: v("status") === "expected" ? "expected" : "received", notes: v("notes"), destination: v("destination") };
     PY.added.push(rec);
     if (rec.status === "received") PY.recv[id] = { date: rec.date || nyTodayIso(), amount };
     savePY(); ui.groups["pay:log"] = false; render();
@@ -1169,7 +1171,7 @@
     toast("Marked received 💵", () => { delete PY.recv[id]; savePY(); render(); });
   }
   function payExport() {
-    const lines = payItems().map((p) => `${p.status.toUpperCase()}: ${p.client} | ${money(p.status === "received" && p.ramount != null ? p.ramount : p.amount)} | ${p.status === "received" ? (p.rdate || "") : (p.date || "")} | ${p.notes || ""}`);
+    const lines = payItems().map((p) => `${p.status.toUpperCase()}: ${p.client} | ${money(p.status === "received" && p.ramount != null ? p.ramount : p.amount)} | ${p.status === "received" ? (p.rdate || "") : (p.date || "")} | Destination: ${p.destination || ""} | ${p.notes || ""}`);
     const txt = "Payments (" + nyTodayIso() + ")\n" + lines.join("\n");
     try { navigator.clipboard.writeText(txt).then(() => toast("Copied"), () => toast("Couldn't copy")); } catch (e) { toast("Couldn't copy"); }
   }
